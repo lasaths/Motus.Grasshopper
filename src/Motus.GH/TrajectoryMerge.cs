@@ -50,7 +50,9 @@ internal static class TrajectoryMerge
         if (!da.GetDataList(index, list) || list.Count == 0)
             return false;
 
-        var valid = list.Where(item => item?.Value is not null).ToList();
+        var valid = list
+            .Where(item => item?.Value is not null && item.Value.Points.Count > 0)
+            .ToList();
 
         if (valid.Count == 0)
             return false;
@@ -118,7 +120,7 @@ internal static class TrajectoryMerge
             }
 
             // Clock samples at each agent boundary (times only — Preview poses via SequenceAgents).
-            var last = goos[^1].Value!.Points[^1];
+            var last = goos[i].Value!.Points[^1];
             clockPoints.Add(new TrajectoryPoint(start, last.JointState, last.MotionType, last.SegmentIndex,
                 last.BlendRadiusMeters, last.ToolState, last.BaseFrameOverride));
             clockPoints.Add(new TrajectoryPoint(end, last.JointState, last.MotionType, last.SegmentIndex,

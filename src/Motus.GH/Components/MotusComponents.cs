@@ -797,6 +797,10 @@ public sealed class MotusWaypointsComponent : MotusComponentBase
         if (t.Points.Count == 0)
         {
             AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, "Trajectory has no points.");
+            // Clear outputs so downstream never receives stale waypoints from a prior solve.
+            da.SetDataTree(0, new GH_Structure<GH_Number>());
+            da.SetDataList(1, new List<Plane>());
+            da.SetDataList(2, new List<double>());
             return;
         }
 

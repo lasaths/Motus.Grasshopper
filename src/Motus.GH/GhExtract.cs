@@ -221,6 +221,13 @@ internal static class GhExtract
                 return false;
             }
 
+            var so = plane.Origin;
+            if (!double.IsFinite(so.X) || !double.IsFinite(so.Y) || !double.IsFinite(so.Z))
+            {
+                error = "Start: plane origin NaN/Inf (m).";
+                return false;
+            }
+
             var pose = new CartesianPose(FrameConversion.FromPlane(plane));
             var workspace = CartesianWorkspace.CheckReach(session.Preset, pose, startPose: null);
             if (!workspace.IsWithinReach)
@@ -758,6 +765,13 @@ internal static class GhExtract
         {
             if (goals[i].plane is not { } plane)
                 continue;
+
+            var o = plane.Origin;
+            if (!double.IsFinite(o.X) || !double.IsFinite(o.Y) || !double.IsFinite(o.Z))
+            {
+                errors.Add($"Goal[{i}]: plane origin NaN/Inf (m).");
+                continue;
+            }
 
             var goal = new CartesianPose(FrameConversion.FromPlane(plane));
             var workspace = CartesianWorkspace.CheckReach(reachRobot.Preset, goal, startPose);

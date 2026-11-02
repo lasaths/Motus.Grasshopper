@@ -22,6 +22,25 @@ internal static class UrdfVisualPreviewLoader
 
     private static readonly ConcurrentDictionary<string, CacheEntry> VisualCache = new(StringComparer.OrdinalIgnoreCase);
 
+    private sealed record TipOffsetEntry(long WriteUtcTicks, Frame? Value);
+
+    private static readonly ConcurrentDictionary<string, TipOffsetEntry> TipOffsetCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Tip-attach offset derived solely from the URDF — memoized behind the write-time cache.</summary>
+    private static Frame? TryTipAttachOffsetCached(string urdfPath, string baseLink, string tipLink)
+    {
+        var full = Path.GetFullPath(urdfPath);
+        var ticks = UrdfWriteTimeCache.GetTicks(full);
+        var key = $"{full}|{baseLink}|{tipLink}";
+        if (TipOffsetCache.TryGetValue(key, out var entry) && entry.WriteUtcTicks == ticks)
+            return entry.Value;
+
+        var doc = XDocument.Load(urdfPath);
+        var value = TryTipAttachOffset(doc.Root, baseLink, tipLink);
+        TipOffsetCache[key] = new TipOffsetEntry(ticks, value);
+        return value;
+    }
+
     public static RobotPreviewVisuals? TryLoad(string urdfPath, string baseLink, string tipLink)
     {
         var full = Path.GetFullPath(urdfPath);
@@ -42,8 +61,7 @@ internal static class UrdfVisualPreviewLoader
         if (!File.Exists(urdfPath))
             return null;
 
-        var doc = XDocument.Load(urdfPath);
-        return TryTipAttachOffset(doc.Root, baseLink, tipLink);
+        return TryTipAttachOffsetCached(urdfPath, baseLink, tipLink);
     }
 
     internal static Frame? TryTipAttachOffset(XElement? robotRoot, string baseLink, string tipLink)

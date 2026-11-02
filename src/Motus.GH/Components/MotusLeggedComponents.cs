@@ -154,7 +154,11 @@ public sealed class MotusBodyComponent : MotusComponentBase
             {
                 hips = custom.Select(pl => new Frame(pl.OriginX, pl.OriginY, pl.OriginZ)).ToList();
                 if (bz < 1e-12)
+                {
                     bz = hips.Average(h => h.Z);
+                    AddRuntimeMessage(GH_RuntimeMessageLevel.Remark,
+                        $"BodyZ is ~0 — auto-derived from average hip height ({bz:F3} m) for body clearance.");
+                }
             }
             else
             {

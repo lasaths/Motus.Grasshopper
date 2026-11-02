@@ -91,7 +91,7 @@ public sealed class Param_MotusToolState : GH_PersistentParam<EndEffectorStateGo
 
     public override Guid ComponentGuid => new("a77e8488-943e-426f-b205-e8db5f684907");
     public override GH_Exposure Exposure => GH_Exposure.hidden;
-    protected override Bitmap Icon => MotusIcon.Get("sliders-horizontal", MotusIcon.SubcategoryColor("Model"));
+    protected override Bitmap Icon => MotusIcon.Get("faders", MotusIcon.SubcategoryColor("Model"));
     protected override GH_GetterResult Prompt_Singular(ref EndEffectorStateGoo value) => GH_GetterResult.cancel;
     protected override GH_GetterResult Prompt_Plural(ref List<EndEffectorStateGoo> values) => GH_GetterResult.cancel;
 }

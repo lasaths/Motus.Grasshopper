@@ -554,7 +554,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
             _playWorldTransforms = null;
             RefreshContactCircles(_previewCtx, state, dynamicBase);
             UpdatePreviewTcp(_previewCtx, state, dynamicBase);
-            RefreshObstacleMeshes(_previewCtx, state, duration);
+            RefreshObstacleMeshes(_previewCtx, state, duration, dynamicBase);
             if (TryGetWiredScrub(out var scrubEnd))
                 scrubEnd.ClearPlayheadDisplay();
             SyncScrubSlider(_position, expireDownstream: false);
@@ -571,7 +571,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
                 ReplaceMeshes(ref _currentMeshes, stewartPrev.Meshes.ToList());
                 _drawMeshColors = stewartPrev.Colors.Select(c => (Color?)c).ToArray();
                 UpdatePreviewTcp(_previewCtx, state, dynamicBase);
-                RefreshObstacleMeshes(_previewCtx, state, elapsed);
+                RefreshObstacleMeshes(_previewCtx, state, elapsed, dynamicBase);
                 SyncPlayheadDisplay();
                 RedrawPlayFrame();
                 return;
@@ -589,7 +589,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         _playWorldTransforms = _meshCache.ComputeWorldTransforms(_playWorldTransforms, state, toolState, dynamicBase);
         RefreshContactCircles(_previewCtx, state, dynamicBase);
         UpdatePreviewTcp(_previewCtx, state, dynamicBase);
-        RefreshObstacleMeshes(_previewCtx, state, elapsed);
+        RefreshObstacleMeshes(_previewCtx, state, elapsed, dynamicBase);
         SyncPlayheadDisplay();
         RedrawPlayFrame();
     }
@@ -845,7 +845,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
 
         RefreshContactCircles(ctx, state, dynamicBase);
         UpdatePreviewTcp(ctx, state, dynamicBase);
-        RefreshObstacleMeshes(ctx, state, timeSeconds);
+        RefreshObstacleMeshes(ctx, state, timeSeconds, dynamicBase);
 
         if (_playing)
         {
@@ -883,7 +883,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         ExpirePreview(true);
     }
 
-    private void RefreshObstacleMeshes(RobotContext ctx, JointState state, double timeSeconds)
+    private void RefreshObstacleMeshes(RobotContext ctx, JointState state, double timeSeconds, Frame? soloBase = null)
     {
         _obstacleMeshes.Clear();
         var spansFp = _trajGoo?.AttachSpans is { } allSpans ? AttachSpansFingerprint(allSpans) : 0;
@@ -933,9 +933,15 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
                 break;
             }
         }
-        else if (_trajectory is not null && TrajectorySampler.AtTimeBaseFrame(_trajectory, timeSeconds) is { } bfSolo)
+        else if (_trajectory is not null)
         {
-            attachParentBase = bfSolo.Frame;
+            // Reuse the caller's per-frame AtTimeBaseFrame sample when it did NOT come from a
+            // mobile BasePath (which would diverge from the obstacle attach frame). Guards the
+            // same condition the caller used to derive dynamicBase, keeping semantics identical.
+            if (soloBase is not null && _trajGoo?.BasePath is not { Count: > 0 })
+                attachParentBase = soloBase;
+            else if (TrajectorySampler.AtTimeBaseFrame(_trajectory, timeSeconds) is { } bfSolo)
+                attachParentBase = bfSolo.Frame;
         }
 
         if (activeSpan is not null)

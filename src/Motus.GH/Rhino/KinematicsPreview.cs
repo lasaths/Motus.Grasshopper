@@ -10,6 +10,23 @@ public static class KinematicsPreview
     /// <summary>LinkIndex sentinel: place mesh via TreeFK + LinkName (see UrdfVisualPreviewLoader.TreeLinkIndex).</summary>
     public const int TreeLinkIndex = -2;
 
+    /// <summary>
+    /// Memoized static Stewart base-plate slab. The base plate depends only on the platform's
+    /// (fixed, world-frame) base anchors, so rebuilding it every 33 ms Play frame is pure waste.
+    /// Keyed on a rounded anchor fingerprint so distinct platform geometries do not collide.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Mesh> StewartBasePlateCache = new();
+
+    private static string StewartBasePlateKey(Point3d[] basePts)
+    {
+        var sb = new System.Text.StringBuilder(basePts.Length * 3 * 14);
+        foreach (var p in basePts)
+            sb.Append(p.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',')
+              .Append(p.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',')
+              .Append(p.Z.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(';');
+        return sb.ToString();
+    }
+
     public static IFkSolver? TryFk(RobotModel robot, SerialJointChain? chain = null)
     {
         try
@@ -101,8 +118,8 @@ public static class KinematicsPreview
         var basePlate = StewartPlateRing(basePts);
         var platPlate = StewartPlateRing(platPts);
 
-        // Support / base plate (ground footprint).
-        if (PolygonSlab(basePlate, thickness: 0.012, upward: true) is { } baseMesh)
+        // Support / base plate (ground footprint) — static, memoized per platform.
+        if (GetStewartBasePlate(basePlate) is { } baseMesh)
         {
             meshes.Add(baseMesh);
             colors.Add(Color.FromArgb(160, 90, 100, 110));
@@ -203,6 +220,17 @@ public static class KinematicsPreview
                 0.5 * (a.Z + b.Z));
         }
         return mids;
+    }
+
+    private static Mesh? GetStewartBasePlate(Point3d[] basePlateRing)
+    {
+        var key = StewartBasePlateKey(basePlateRing);
+        if (StewartBasePlateCache.TryGetValue(key, out var cached))
+            return cached;
+        var slab = PolygonSlab(basePlateRing, thickness: 0.012, upward: true);
+        if (slab is not null)
+            StewartBasePlateCache[key] = slab;
+        return slab;
     }
 
     private static Mesh? PolygonSlab(Point3d[] ring, double thickness, bool upward)

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Reflection;
@@ -54,7 +56,7 @@ internal static class MotusPalette
 
 internal static class MotusIcon
 {
-    private static readonly Dictionary<string, Bitmap> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, Bitmap> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Phosphor icon tint per Grasshopper subcategory.</summary>
     public static Color SubcategoryColor(string subcategory) => subcategory switch
@@ -93,16 +95,20 @@ internal static class MotusIcon
         {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
             if (stream is null)
+            {
+                Debug.WriteLine($"[MotusIcon] Missing embedded icon resource '{resourceName}' — rendering blank.");
                 return Placeholder(cacheKey);
+            }
 
             using var raw = new Bitmap(stream);
             var bmp = tint is { } color ? Recolor(raw, color) : new Bitmap(raw);
             Cache[cacheKey] = bmp;
             return bmp;
         }
-        catch
+        catch (Exception ex)
         {
             // ponytail: Icon getters run during GHA registration — never throw into GH loader
+            Debug.WriteLine($"[MotusIcon] Failed to load icon '{resourceName}': {ex.Message}");
             return Placeholder(cacheKey);
         }
     }
