@@ -5,10 +5,10 @@
     <TargetFrameworks>net8.0-windows;net8.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>2.2.0</Version>
-    <AssemblyVersion>2.2.0.0</AssemblyVersion>
-    <FileVersion>2.2.0.0</FileVersion>
-    <InformationalVersion>2.2.0</InformationalVersion>
+    <Version>2.3.0</Version>
+    <AssemblyVersion>2.3.0.0</AssemblyVersion>
+    <FileVersion>2.3.0.0</FileVersion>
+    <InformationalVersion>2.3.0</InformationalVersion>
     <TargetExt>.gha</TargetExt>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
@@ -80,12 +80,16 @@
     <ItemGroup>
       <MotusDeployFiles Include="$(TargetDir)Motus*.gha" />
       <MotusDeployFiles Include="$(TargetDir)Motus*.dll" />
+      <MotusDeployFiles Include="$(TargetDir)Motus.GH.deps.json" />
+      <MotusDeployFiles Include="$(TargetDir)Motus.GH.runtimeconfig.json" />
       <MotusDeployFiles Include="$(TargetDir)Motus*.pdb" Condition="'$(Configuration)' == 'Debug'" />
+      <MotusDeployRuntimes Include="$(TargetDir)runtimes/**/*" />
       <!-- Only overlay sibling Native when using project refs — otherwise NuGet Motus.Native is overwritten by Debug sibling. -->
       <MotusDeployFiles Include="$(MotusNetSiblingRoot)src/Motus.Native/bin/$(Configuration)/net8.0/Motus.Native.dll" Condition="'$(UseMotusNetProjectReference)' == 'true' and Exists('$(MotusNetSiblingRoot)src/Motus.Native/bin/$(Configuration)/net8.0/Motus.Native.dll')" />
       <MotusDeployResources Include="$(TargetDir)resources/**/*" />
     </ItemGroup>
     <Copy SourceFiles="@(MotusDeployFiles)" DestinationFolder="$(GrasshopperLibraryDir)" SkipUnchangedFiles="true" Retries="3" RetryDelayMilliseconds="500" ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="@(MotusDeployRuntimes)" DestinationFiles="@(MotusDeployRuntimes->'$(GrasshopperLibraryDir)/runtimes/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Retries="3" RetryDelayMilliseconds="500" ContinueOnError="WarnAndContinue" />
     <Copy SourceFiles="@(MotusDeployResources)" DestinationFiles="@(MotusDeployResources->'$(GrasshopperLibraryDir)/resources/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Retries="3" RetryDelayMilliseconds="500" ContinueOnError="WarnAndContinue" />
   </Target>
 

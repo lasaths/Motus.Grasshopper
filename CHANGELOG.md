@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 — Motus.NET 2.3.0
+
+### Changed
+
+- Motus.NET NuGet pin and plugin version **2.2.0 → 2.3.0**. Yak `motus` on Package Manager is still **2.1.0**.
+
 ## 2.2.0 — Assembly Plan options · Motus.NET 2.2.0 — unreleased (Yak `motus` still 2.1.0)
 
 ### Added
