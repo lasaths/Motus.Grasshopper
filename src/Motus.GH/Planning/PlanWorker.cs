@@ -313,5 +313,8 @@ internal sealed class PlanWorker : WorkerInstance, IWorkerSkip, IWorkerPreloaded
         var statusKind = isAutoPlan ? GhExtract.PlanStatusKind.Auto : GhExtract.PlanStatusKind.Manual;
         da.SetData(1, GhExtract.BuildStatusMessage(results, statusKind));
         da.SetDataList(2, GhExtract.BuildWarnings(results));
+        var durIdx = _owner.DurationOutputIndex();
+        if (durIdx >= 0)
+            da.SetData(durIdx, TrajectoryMerge.TotalDurationSeconds(goos));
     }
 }

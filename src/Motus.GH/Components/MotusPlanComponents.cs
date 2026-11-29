@@ -51,7 +51,7 @@ public sealed class MotusPlanComponent : MotusAsyncComponentBase, IGH_VariablePa
     protected override IReadOnlyList<string> AiKeywords { get; } =
     [
         "Wire: Motus UR10e/Robot Rb; Goal G from Joints Js and/or planes/TCP P",
-        "Next: Tr->Motus Preview Tr; Motus Waypoints Tr",
+        "Next: Tr->Motus Preview Tr; Dur->clip length (seconds); Motus Waypoints Tr",
         "Note: click Plan or enable Auto Plan",
         "Note: show Collision pin for obstacle-aware RRT; unwired obstacles are display-only",
     ];
@@ -90,12 +90,43 @@ public sealed class MotusPlanComponent : MotusAsyncComponentBase, IGH_VariablePa
         p.AddParameter(new Param_MotusTrajectory(), "Trajectory", "Tr", "Planned trajectories → Motus Preview / Motus Waypoints (one per goal)", GH_ParamAccess.list);
         p.AddTextParameter("Status", "Msg", "Status message (read before controller handoff)", GH_ParamAccess.item);
         p.AddTextParameter("Warnings", "W", "Warnings", GH_ParamAccess.list);
+        p.AddNumberParameter("Duration", "Dur", "Total planned trajectory length in seconds (same merge as Motus Preview)", GH_ParamAccess.item);
     }
 
     public override void AddedToDocument(GH_Document doc)
     {
         base.AddedToDocument(doc);
         EnsureAdvancedParams();
+        EnsureDurationOutput();
+    }
+
+    /// <summary>Old .ghx files serialize three outputs. Append Duration when missing.</summary>
+    private void EnsureDurationOutput()
+    {
+        for (var i = 0; i < Params.Output.Count; i++)
+        {
+            if (Params.Output[i].Name == "Duration" || Params.Output[i].NickName == "Dur")
+                return;
+        }
+
+        Params.RegisterOutputParam(new Param_Number
+        {
+            Name = "Duration",
+            NickName = "Dur",
+            Description = "Total planned trajectory length in seconds (same merge as Motus Preview)",
+            Access = GH_ParamAccess.item,
+        });
+    }
+
+    internal int DurationOutputIndex()
+    {
+        for (var i = 0; i < Params.Output.Count; i++)
+        {
+            if (Params.Output[i].Name == "Duration" || Params.Output[i].NickName == "Dur")
+                return i;
+        }
+
+        return -1;
     }
 
     public override void AppendAdditionalMenuItems(ToolStripDropDown menu)
@@ -516,12 +547,21 @@ public sealed class MotusPlanComponent : MotusAsyncComponentBase, IGH_VariablePa
             da.SetData(1, statusOverride ?? GhExtract.BuildStatusMessage(_cached, statusKind, activity));
             if (_cached is not null)
                 da.SetDataList(2, GhExtract.BuildWarnings(_cached));
+            EmitDuration(da, TrajectoryMerge.TotalDurationSeconds(_cachedGoos));
             return;
         }
 
         da.SetDataList(0, Array.Empty<TrajectoryGoo>());
         da.SetData(1, statusOverride ?? "Fix input errors.");
         da.SetDataList(2, Array.Empty<string>());
+        EmitDuration(da, 0.0);
+    }
+
+    private void EmitDuration(IGH_DataAccess da, double seconds)
+    {
+        var idx = DurationOutputIndex();
+        if (idx >= 0)
+            da.SetData(idx, seconds);
     }
 
     private void ScheduleDebouncedPlan(string fingerprint)

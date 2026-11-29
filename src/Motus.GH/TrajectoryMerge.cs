@@ -79,6 +79,24 @@ internal static class TrajectoryMerge
         return true;
     }
 
+    /// <summary>Total scrub length Preview would play after the same merge rules.</summary>
+    public static double TotalDurationSeconds(IReadOnlyList<TrajectoryGoo>? goos)
+    {
+        if (goos is null || goos.Count == 0)
+            return 0;
+
+        var valid = goos
+            .Where(item => item?.Value is not null && item.Value.Points.Count > 0)
+            .ToList();
+        if (valid.Count == 0)
+            return 0;
+        if (valid.Count == 1)
+            return valid[0].Value!.DurationSeconds;
+        if (valid.Any(g => !SameAgent(g.Value!, valid[0].Value!)))
+            return ConcatenateSequence(valid).Value!.DurationSeconds;
+        return Concatenate(valid).Value!.DurationSeconds;
+    }
+
     private static bool SameAgent(Trajectory a, Trajectory b) =>
         a.Robot.Preset.AxisCount == b.Robot.Preset.AxisCount
         && string.Equals(a.Robot.Preset.Family, b.Robot.Preset.Family, StringComparison.OrdinalIgnoreCase)
