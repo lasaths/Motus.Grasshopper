@@ -23,7 +23,7 @@ namespace Motus.GH.Components;
 public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariableParameterComponent
 {
     private const int CustomColorsParamIndex = 4;
-    private const int CoreOutputCount = 5;
+    private const int CoreOutputCount = 6;
 
     private static readonly Color PathColor = Color.FromArgb(180, 255, 255, 255);
     private static readonly Color InvalidColor = Color.FromArgb(220, 220, 60, 60);
@@ -107,6 +107,8 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         p.AddCurveParameter("TCP Path", "Path", "Full TCP polyline via FK", GH_ParamAccess.item);
         p.AddParameter(new Param_MotusJointState(), "State", "Js", "Joint state at the current frame", GH_ParamAccess.item);
         p.AddNumberParameter("Time", "Tm", "Elapsed trajectory time at current frame (seconds)", GH_ParamAccess.item);
+        p.AddPlaneParameter("Plane", "Pl", "TCP plane at the current frame. Viewport preview is hidden.", GH_ParamAccess.item);
+        HidePlanePreview();
     }
 
     public override void AddedToDocument(GH_Document doc)
@@ -114,6 +116,8 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         base.AddedToDocument(doc);
         TrajectoryMerge.EnsureListAccess(this, 0);
         TrajectoryMerge.EnsureListAccess(this, 3);
+        EnsurePlaneOutput();
+        HidePlanePreview();
         EnsureCustomColorsParam();
         EnsureDebugOutputs();
     }
@@ -272,9 +276,11 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
             _showTcp = reader.GetBoolean("ShowTcp");
         _showPath = !reader.ItemExists("ShowPath") || reader.GetBoolean("ShowPath");
         // Migrate older documents that always had debug outputs.
-        if (Params.Output.Count > CoreOutputCount)
+        if (HasDebugOutput())
             _showDebugOutputs = true;
-        return base.Read(reader);
+        var ok = base.Read(reader);
+        HidePlanePreview();
+        return ok;
     }
 
     protected override void ReleasePreviewResources()
@@ -347,15 +353,43 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
 
     private void UpdatePreviewTcp(RobotContext ctx, JointState state, Frame? dynamicBase)
     {
-        if (!_showTcp)
-        {
-            _previewTcp = Plane.Unset;
-            return;
-        }
-
         BaseFrame? baseF = dynamicBase is { } db ? new BaseFrame(db) : ctx.Base;
         _previewTcp = KinematicsPreview.TcpPlane(
             ctx.EffectiveModel, state, ctx.Chain, baseF, ctx.Tool, ctx.Stewart);
+    }
+
+    private void EnsurePlaneOutput()
+    {
+        if (OutputIndexOf("Plane") >= 0) return;
+        var plane = new Param_Plane
+        {
+            Name = "Plane",
+            NickName = "Pl",
+            Description = "TCP plane at the current frame. Viewport preview is hidden.",
+            Access = GH_ParamAccess.item
+        };
+        if (plane is IGH_PreviewObject preview)
+            preview.Hidden = true;
+        Params.RegisterOutputParam(plane, Math.Min(CoreOutputCount - 1, Params.Output.Count));
+    }
+
+    /// <summary>A GH plane preview covers the robot. Motus Preview draws the TCP itself.</summary>
+    private void HidePlanePreview()
+    {
+        var idx = OutputIndexOf("Plane");
+        if (idx >= 0 && Params.Output[idx] is IGH_PreviewObject preview)
+            preview.Hidden = true;
+    }
+
+    private bool HasDebugOutput()
+    {
+        for (var i = 0; i < Params.Output.Count; i++)
+        {
+            var name = Params.Output[i].Name;
+            if (name is "Index" or "Invalid" or "ToolState" or "Width")
+                return true;
+        }
+        return false;
     }
 
     private void EnsureCustomColorsParam()
@@ -867,6 +901,8 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         da.SetData(2, _tcpCurve);
         da.SetData(3, new JointStateGoo(state));
         da.SetData(4, timeSeconds);
+        if (_previewTcp.IsValid)
+            da.SetData(5, _previewTcp);
         if (_showDebugOutputs)
         {
             var indexOut = OutputIndexOf("Index");
