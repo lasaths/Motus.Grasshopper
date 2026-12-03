@@ -1,13 +1,13 @@
 # Grasshopper 2 port (branch `gh2`)
 
-Status: **alpha, batch 1 of 5.** Compiles against `Grasshopper2` 9.0.26300.9401; not yet loaded in Rhino 9.
+Status: **alpha, batch 2 of 5.** Compiles against `Grasshopper2` 9.0.26300.9401; not yet loaded in Rhino 9.
 
 ## Layout
 
-- `src/Motus.GH/` stays the GH1 plug-in, unchanged.
+- `src/Motus.GH/` stays the GH1 plug-in. Batch 2 split the GH1-only members of five mixed helpers into `*.Gh1.cs` partial files (no behaviour change; see below).
 - `src/Motus.Grasshopper2/` is the GH2 plug-in (`Motus.Grasshopper2.rhp`, namespace `Motus.Gh2`, assembly Guid `516a2778-90f4-450e-bf55-4ee6048ca058`). Output goes to `bin/gh2/<Configuration>/net8.0/`.
-- Grasshopper-free helpers (`Rhino/*`, `CollisionMeshBuilder`, `OutdoorTerrainMesh`, `MotusIcon`) are compiled into the GH2 plug-in as links, so there is one copy of the logic.
-- `tests/Motus.Grasshopper2.Tests/` checks the GH2 rules that compile but fail in Rhino (unique `IoId`, IReader constructor, icon present, migration ids real).
+- Grasshopper-free helpers (`Rhino/*`, `CollisionMeshBuilder`, `OutdoorTerrainMesh`, `MotusIcon`, and from batch 2 `RobotContext`, `ExperimentalUrdfLoad`, `Loaders/*`, the URDF loaders and the GH-free halves of `UrdfPathResolver` and `RobotViewportPreview`) are compiled into the GH2 plug-in as links, so there is one copy of the logic.
+- `tests/Motus.Grasshopper2.Tests/` checks the GH2 rules that compile but fail in Rhino (unique `IoId`, IReader constructor, icon present, migration ids real), that no linked GH1 file uses the GH1 API, and that the GH2 robot carrier has every member of the GH1 one.
 - net8.0 only: Motus.NET ships net8.0 packages, and Rhino 9 loads net8.0 plug-ins on Windows and Mac.
 
 Build: `dotnet build src/Motus.Grasshopper2/Motus.Grasshopper2.csproj -c Release`; test: `dotnet test tests/Motus.Grasshopper2.Tests`.
@@ -23,13 +23,16 @@ In Rhino 9: drag the `.rhp` in (or `_PlugInManager`), then run `GH2Plugins` to c
 | Component menus, dropdown and button attributes | Boolean or enum inputs (planned) |
 | `GH_AsyncComponent` worker + timers | GH2 solves in the background already; use `access.Solution.Token` (planned) |
 | `Grasshopper.Instances.ActiveCanvas.Document.FilePath` | `Document.File` (`HasPath`, `Path`) |
+| `RobotModelGoo` (a `GH_Goo`) carrying the robot | `Support/RobotModelGoo.cs`: same name, namespace and members, no `GH_Goo` base or `GH_IO`, so the linked loaders compile unchanged |
+| Robot white-ghost `DrawViewportMeshes`, collision / TCP menu toggles | Home-pose meshes on a `Mesh` output; the toggles are not ported yet |
+| Export URDF Write button | `Write` boolean input (wire a Button); writes on each solve while true |
 | PNG icons tinted by `MotusIcon` | Same PNGs via `AbstractIcon.FromBitmap` (interim; draw `.ghicon` or SVG icons later) |
 
 Migration: `Migration/Gh1Migrations.cs` maps each ported GH1 `ComponentGuid` to its GH2 `IoId` with `Gh1MigrationRule.Identity`. Components not yet ported open as GH1 interop components.
 
 ## Inventory and plan
 
-Batch: 1 = done here; 2 = next (needs the shared-helper split below); 3 = more inputs/preview work; 4 = async planning; 5 = Preview/Play/scrub.
+Batch: 1 = done; 2 = done for the rows that list an IoId, the rest of batch 2 is next; 3 = more inputs/preview work; 4 = async planning; 5 = Preview/Play/scrub.
 
 | GH1 component | GH1 Guid | GH2 IoId / plan | Batch |
 |---|---|---|---|
@@ -41,18 +44,18 @@ Batch: 1 = done here; 2 = next (needs the shared-helper split below); 3 = more i
 | Motus Planning Group | 91e2a9db-cfb4-4a6c-99a3-305ba27fdf1e | c64f4bd4-0f30-4123-8349-00e72f90244c | 1 |
 | Motus Attach Body | 0c464ac8-0e1d-4c7a-9c8c-0a21f1046314 | c2f1cbcc-01dd-4ad7-a861-b2cbca22a491 | 1 |
 | Motus Terrain Patch | 86e87c03-366b-4de3-9448-3b154cd28f24 | 8ce8d29e-1221-4ab2-bbea-0251c97c95e9 | 1 |
-| Motus Robot | aa3e8488-943e-426f-b205-e8db5f684998 | Port; URDF path lookup via `Document.File`; menus to inputs | 2 |
-| Motus UR10e Robotiq | 84b06a7d-8a3d-46ec-968f-25e74c249ad1 | Port (bundled resources) | 2 |
-| Motus Robot From Description | 5ecb9136-f695-46d7-9d36-5ee05628761e | Port | 2 |
-| Motus Robot Info | 99b5f4ba-b62b-40d4-9ff2-89398b728af8 | Port | 2 |
+| Motus Robot | aa3e8488-943e-426f-b205-e8db5f684998 | 35cb849a-2fa8-4cb9-beea-320853ed6f03, + Mesh output; Tool takes a ToolDefinition (no mechanism graft until Motus Tool is ported); preview menus not ported | 2 |
+| Motus UR10e Robotiq | 84b06a7d-8a3d-46ec-968f-25e74c249ad1 | dcca1008-7f08-47ad-904e-2ffbc87a87c6, + Mesh output | 2 |
+| Motus Robot From Description | 5ecb9136-f695-46d7-9d36-5ee05628761e | 82a8a593-5a6c-4c5a-ad8d-52434162ae21, + Mesh output | 2 |
+| Motus Robot Info | 99b5f4ba-b62b-40d4-9ff2-89398b728af8 | 0d2d8931-20ff-4e5b-8a90-74438381b0eb | 2 |
 | Motus Joint Table | d9e3b2c1-5f4a-4b8d-9e2f-3c7a1d0b6f82 | Port | 2 |
 | Motus Joint State | 380f17c2-5d5f-4f77-a251-8309f25ef61e | Port | 2 |
 | Motus TCP Pose | f1a2b3c4-d5e6-4789-a123-4567890abcde | Port | 2 |
 | Motus Sampling Settings | 11d59b15-ffe2-488e-83b8-52eddf772025 | Port; planner as enum/text input (GH1 auto-attached a Value List) | 2 |
 | Motus Waypoints | 133ba1e0-5b0e-46f7-92e8-31aaa7e60a55 | Port; `DataTree` to `Garden.TreeFromTwigs` | 2 |
 | Motus Export | 0a443b6f-605b-48e3-843c-cd0a709f8379 | Port; menu to inputs | 2 |
-| Motus Urdf Link / Joint / Assemble / Explode / Attach | 2b3c4d5e-6f7a-4b2c-9d3e-4f5a6b7c8d92 / 3c4d5e6f-7a8b-4c3d-ae4f-5a6b7c8d9ea3 / 4d5e6f7a-8b9c-4d4e-bf5a-6b7c8d9eafb4 / 5e6f7a8b-9c0d-4e5f-ca6b-7c8d9eafb0c5 / 6f7a8b9c-0d1e-4f60-db7c-8d9eafb0c1d6 | Port | 2 |
-| Motus Export URDF | 2f6c1d3a-9b7e-4c5a-8e2d-6a1f4b3c7d90 | Port; button attribute to boolean input | 2 |
+| Motus Urdf Link / Joint / Assemble / Explode / Attach | 2b3c4d5e-6f7a-4b2c-9d3e-4f5a6b7c8d92 / 3c4d5e6f-7a8b-4c3d-ae4f-5a6b7c8d9ea3 / 4d5e6f7a-8b9c-4d4e-bf5a-6b7c8d9eafb4 / 5e6f7a8b-9c0d-4e5f-ca6b-7c8d9eafb0c5 / 6f7a8b9c-0d1e-4f60-db7c-8d9eafb0c1d6 | 227ce326-8f93-4c57-a5db-04482cc6ce10 / d06a9259-1e0c-4934-9566-bfe67ad77757 / 0b464dbb-ccd6-4eb3-9a18-077c93af7ea7 (no 120 ms debounce) / 2fefb2ed-f7c3-4ca8-bfcc-d23068bae3ec / bbb954eb-da9a-4bd6-ae84-8fcea0058f0f | 2 |
+| Motus Export URDF | 2f6c1d3a-9b7e-4c5a-8e2d-6a1f4b3c7d90 | 646c6e06-409f-45ab-ad02-bcd5d69cdb36; button to `Write` input | 2 |
 | Motus Serial Chain | c8f2a1d0-4e3b-4a7c-9d1e-2b6f8a0c5e71 | Port | 3 |
 | Motus Stewart | a9e1c3f0-7b2d-4e8a-9c1f-6d4b2a0e8f73 | Port; DrawViewport to outputs / `PopulateDisplay` | 3 |
 | Motus Tool | b7c4e2a1-9f3d-4b6e-8c1d-2a5f9e0b3d71 | Port; dropdown attributes to enum input | 3 |
@@ -79,8 +82,9 @@ Batch: 1 = done here; 2 = next (needs the shared-helper split below); 3 = more i
 - **Async and timers** (`GH_AsyncComponent`, `WorkerInstance`, `PlanWorker`, Preview timers, `ExpireSolution`/`ScheduleSolution`): GH2 already solves off the UI thread with a cancellation token.
 - **Document and canvas access** (`GhValueList.AttachDropdown` adds a Value List to the canvas from `AddedToDocument`; `RhinoDoc.ActiveDoc` redraws in Preview; `ActiveCanvas.Document.FilePath`): no document writes from `Process`; use `Document.File` for paths.
 - **Persistence** (`Write`/`Read` overrides for menu state in 8 components): GH2 `Store`/IReader, or inputs that persist by themselves.
-- **Mixed helpers**: `RrtPlanSettings`, `UrdfPathResolver`, `BundledToolLoader`, `PlanInputSnapshot`, `TrajectoryMerge`, `RobotViewportPreview` mix GH1 types into otherwise GH-free code, so they cannot be linked.
+- **Mixed helpers**: `RrtPlanSettings`, `UrdfPathResolver`, `PlanInputSnapshot`, `TrajectoryMerge`, `RobotViewportPreview` mixed GH1 types into otherwise GH-free code. Batch 2 made them `partial` and moved the GH1-only members verbatim to `*.Gh1.cs` (`UrdfPathResolver` keeps a partial method that GH2 implements with the GH2 editor document). `BundledToolLoader` only names a GH1 type in a comment and needed no split. Proof: the diff is move-only, and `Motus.GH.gha` types, members, signatures and IL sizes match the build before (closure numbering aside).
+- **Still mixed**: `RobotModelGoo` and `TrajectoryGoo.ApplyTool`, `UrdfGeometryFromGoo`, `GhExtract`. GH2 has its own small copies for now (robot carrier, geometry-to-URDF).
 
 ## Next step that needs a decision
 
-Batch 2 needs those mixed helpers. The small change is to split their GH1-only members into GH1 files (no behaviour change) so the GH-free parts can be linked into GH2. That edits `src/Motus.GH`, which batch 1 left untouched.
+The GH2 robot carrier is a copy of the GH-free part of GH1 `RobotModelGoo` (a test checks the members match). Splitting `RobotModelGoo` the same way (GH-free partial + `*.Gh1.cs` with the `GH_Goo` base and `GH_IO`) would remove the copy; it is outside the files approved for batch 2.
