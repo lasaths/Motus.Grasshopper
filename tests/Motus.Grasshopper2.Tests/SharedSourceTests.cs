@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Motus.Grasshopper2.Tests;
 
 /// <summary>
-/// Guards the GH1 files the GH2 plug-in compiles as links, and the GH2 copy of the GH1 robot carrier.
+/// Guards the GH1 files the GH2 plug-in compiles as links, and the GH2 copies of the GH1 carriers.
 /// </summary>
 public class SharedSourceTests
 {
@@ -42,6 +42,41 @@ public class SharedSourceTests
         gh1.ExceptWith(["Write", "Read"]); // GH_IO persistence, GH1 only.
         Assert.True(gh1.Count > 10, "GH1 member scan found too few members; the regex no longer matches.");
         Assert.Empty(gh1.Except(gh2));
+    }
+
+    [Theory]
+    [InlineData("TrajectoryGoo", "TrajectoryGoo.cs")]
+    [InlineData("AttachPreviewSpan", "TrajectoryGoo.cs")]
+    [InlineData("TrajectorySequenceAgent", "TrajectoryGoo.cs")]
+    [InlineData("ToolGoo", "ToolGoo.cs")]
+    [InlineData("LeggedBodyGoo", "LeggedGoo.cs")]
+    [InlineData("LeggedMechanismGoo", "LeggedGoo.cs")]
+    public void Gh2Carriers_HaveEveryGh1Member(string type, string gh2File)
+    {
+        var gh1 = PublicMembers(ClassBody(File.ReadAllText(Path.Combine(Gh1Dir, "Data", "MotusGoo.cs")), type));
+        var gh2 = PublicMembers(ClassBody(File.ReadAllText(Path.Combine(Gh2Dir, "Support", gh2File)), type));
+        gh1.ExceptWith(["Write", "Read"]); // GH_IO persistence, GH1 only.
+        Assert.NotEmpty(gh1);
+        Assert.Empty(gh1.Except(gh2));
+    }
+
+    private static HashSet<string> PublicMembers(string text) => Regex
+        .Matches(text, @"public\s+(?:static\s+|override\s+)?[\w<>\[\]?,.]+\s+(\w+)\s*(?:\(|\{|=>)")
+        .Select(m => m.Groups[1].Value)
+        .ToHashSet();
+
+    /// <summary>Text of one class, from its declaration to the matching closing brace.</summary>
+    private static string ClassBody(string text, string type)
+    {
+        var start = Regex.Match(text, $@"class\s+{type}\b").Index;
+        var open = text.IndexOf('{', start);
+        var depth = 0;
+        for (var i = open; i < text.Length; i++)
+        {
+            if (text[i] == '{') depth++;
+            else if (text[i] == '}' && --depth == 0) return text[start..(i + 1)];
+        }
+        throw new InvalidOperationException($"class {type} not closed");
     }
 
     private static string FindRepoRoot()
