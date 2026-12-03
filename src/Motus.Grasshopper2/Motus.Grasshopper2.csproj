@@ -44,6 +44,25 @@
     <Compile Include="..\Motus.GH\Resources\MotusIcon.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\Motus.GH\Rhino\*.cs" Link="Shared\Rhino\%(Filename)%(Extension)" />
     <Compile Include="..\Motus.GH\Planning\OutdoorTerrainMesh.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\RobotContext.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\ExperimentalUrdfLoad.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Loaders\BundledToolLoader.cs" Link="Shared\Loaders\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Loaders\MeshFileLoader.cs" Link="Shared\Loaders\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Preview\MechanismPreviewGeometry.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Preview\PreviewColorResolver.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Preview\RobotPreviewGeometry.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <!-- Grasshopper-free half only; RobotViewportPreview.Gh1.cs draws with the GH1 preview args. -->
+    <Compile Include="..\Motus.GH\Preview\RobotViewportPreview.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\HomePoseLookup.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\PlanDofComposer.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\RobotPreviewVisuals.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfMaterialParser.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <!-- Grasshopper-free half; Support\UrdfPathResolver.Gh2.cs supplies the document lookup. -->
+    <Compile Include="..\Motus.GH\Urdf\UrdfPathResolver.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfPaths.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfRobotLoad.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfVisualPreviewLoader.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfWriteTimeCache.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
