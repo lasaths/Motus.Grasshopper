@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net8.0 only: Motus.NET ships net8.0 packages, so there is no net48 build (Rhino 9 on Windows and Mac both load net8.0). -->
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TargetExt>.rhp</TargetExt>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AssemblyName>Motus.Grasshopper2</AssemblyName>
+    <!-- Not Motus.Grasshopper2: a namespace with that name hides the Grasshopper2 namespace inside it. -->
+    <RootNamespace>Motus.Gh2</RootNamespace>
+    <!-- GH1 and GH2 plug-ins can load in the same Rhino session; keep the outputs apart. -->
+    <OutputPath>..\..\bin\gh2\$(Configuration)\</OutputPath>
+    <NoWarn>$(NoWarn);NU1701;CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>3.0.0-alpha.1</Version>
+    <FileVersion>3.0.0.0</FileVersion>
+    <Title>Motus</Title>
+    <Authors>Motus</Authors>
+    <Description>Motion planning for robotics in Grasshopper 2 (visualization only, no robot control).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grasshopper2" Version="9.0.26300.9401" ExcludeAssets="runtime" />
+    <!-- Rhino provides RhinoCommon; naming it also stops older RhinoCommon copies coming in transitively. -->
+    <PackageReference Include="RhinoCommon" Version="9.0.26300.9401" ExcludeAssets="runtime" />
+    <PackageReference Include="Motus.Core" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.Geometry" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.Presets" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.OMPL.NET" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.Construction" Version="$(MotusNetVersion)" />
+    <!-- MotusIcon tints the GH1 PNGs with System.Drawing; Rhino provides System.Drawing.Common at run time. -->
+    <PackageReference Include="System.Drawing.Common" Version="8.0.29" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- Grasshopper-free helpers are compiled from the GH1 project as links, so GH1 stays untouched and there is one copy of the logic. -->
+  <ItemGroup>
+    <Compile Include="..\Motus.GH\CollisionMeshBuilder.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Resources\MotusIcon.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Rhino\*.cs" Link="Shared\Rhino\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\OutdoorTerrainMesh.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Interim icons: the GH1 duotone PNGs (same resource names as GH1, so MotusIcon finds them). -->
+    <EmbeddedResource Include="..\Motus.GH\Resources\icons\*.png" LogicalName="Motus.GH.Resources.icons.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
