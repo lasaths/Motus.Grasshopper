@@ -1,6 +1,5 @@
 using Grasshopper2.Components;
 using Grasshopper2.Parameters;
-using Grasshopper2.UI;
 using GrasshopperIO;
 using Motus.Core;
 
@@ -9,7 +8,7 @@ namespace Motus.Gh2.Components.Plan;
 [IoId("c64f4bd4-0f30-4123-8349-00e72f90244c")]
 public sealed class PlanningGroupComponent : MotusComponent
 {
-    public PlanningGroupComponent() : base("Motus Planning Group", "Create or pass through a planning group.", "Plan", Rank.Obscure) { }
+    public PlanningGroupComponent() : base("Motus Planning Group", "Create or pass through a planning group.", "Plan", 1) { }
 
     public PlanningGroupComponent(IReader reader) : base(reader) { }
 

@@ -12,8 +12,9 @@ public abstract class MotusComponent : Component
     public const string Chapter = "Motus";
 
     /// <param name="section">GH1 subcategory (Model, Legged, Urdf, Plan, Collision, Preview, Export, Assembly).</param>
-    protected MotusComponent(string name, string info, string section, Rank rank = Rank.Normal, int slot = 0)
-        : base(new Nomen(name, info, Chapter, section, slot, rank)) { }
+    /// <param name="slot">GH1 exposure group: primary 0, secondary 1, tertiary 2.</param>
+    protected MotusComponent(string name, string info, string section, int slot = 0)
+        : base(new Nomen(name, info, Chapter, section, slot, Rank.Normal)) { }
 
     protected MotusComponent(IReader reader) : base(reader) { }
 

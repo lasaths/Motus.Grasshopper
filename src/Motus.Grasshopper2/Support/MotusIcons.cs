@@ -22,7 +22,8 @@ internal static class MotusIcons
         {
             // Never throw from icon getters: GH2 calls them while registering the plug-in. MotusIcon caches the bitmap, so do not dispose it.
             var bitmap = MotusIcon.Get(iconName, MotusIcon.SubcategoryColor(section));
-            using var png = new MemoryStream();
+            // The bitmap may read its stream lazily, so the stream is never disposed.
+            var png = new MemoryStream();
             bitmap.Save(png, System.Drawing.Imaging.ImageFormat.Png);
             png.Position = 0;
             return AbstractIcon.FromBitmap(new Eto.Drawing.Bitmap(png));

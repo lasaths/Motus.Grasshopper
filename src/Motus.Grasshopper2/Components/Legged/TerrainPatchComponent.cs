@@ -1,5 +1,4 @@
 using Grasshopper2.Components;
-using Grasshopper2.UI;
 using GrasshopperIO;
 using Motus.GH.Planning;
 using Rhino.Geometry;
@@ -11,7 +10,7 @@ namespace Motus.Gh2.Components.Legged;
 public sealed class TerrainPatchComponent : MotusComponent
 {
     public TerrainPatchComponent()
-        : base("Motus Terrain Patch", "Outdoor-style heightfield mesh (m) for Motus Walk terrain: gentle hills.", "Legged", Rank.Obscure) { }
+        : base("Motus Terrain Patch", "Outdoor-style heightfield mesh (m) for Motus Walk terrain: gentle hills.", "Legged", 1) { }
 
     public TerrainPatchComponent(IReader reader) : base(reader) { }
 

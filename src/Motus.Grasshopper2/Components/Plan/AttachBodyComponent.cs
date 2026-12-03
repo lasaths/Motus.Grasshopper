@@ -1,6 +1,5 @@
 using Grasshopper2.Components;
 using Grasshopper2.Parameters;
-using Grasshopper2.UI;
 using GrasshopperIO;
 using Motus.Core;
 using Motus.Geometry;
@@ -12,7 +11,7 @@ namespace Motus.Gh2.Components.Plan;
 [IoId("c2f1cbcc-01dd-4ad7-a861-b2cbca22a491")]
 public sealed class AttachBodyComponent : MotusComponent
 {
-    public AttachBodyComponent() : base("Motus Attach Body", "Define an attached body in TCP-local frame.", "Plan", Rank.Obscure) { }
+    public AttachBodyComponent() : base("Motus Attach Body", "Define an attached body in TCP-local frame.", "Plan", 1) { }
 
     public AttachBodyComponent(IReader reader) : base(reader) { }
 
