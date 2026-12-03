@@ -1,7 +1,6 @@
 using Motus.Geometry;
 using Rhino.Geometry;
 using Rhino.Geometry.Intersect;
-using Grasshopper.Kernel.Types;
 
 namespace Motus.GH.Planning;
 
@@ -9,7 +8,7 @@ namespace Motus.GH.Planning;
 /// Any Rhino Mesh/Brep/Surface/Extrusion/SubD/Box → Motus.NET <see cref="LeggedGait.TerrainHeight"/>.
 /// Contract: world ground Z at (x,y) = first hit of a downward ray (top surface if overlaps).
 /// </summary>
-internal static class TerrainHeightRhino
+internal static partial class TerrainHeightRhino
 {
     /// <summary>
     /// Null if empty (flat gait). Misses return NaN so Motus.NET rejects with a named Status.
@@ -143,43 +142,6 @@ internal static class TerrainHeightRhino
             return false;
         z = az + v * (bz - az) + u * (cz - az);
         return double.IsFinite(z);
-    }
-
-    /// <summary>Pull Rhino geometry out of GH goos or ScriptVariables.</summary>
-    public static void CollectFromGoos(IEnumerable<IGH_GeometricGoo?> goos, ICollection<object> dest)
-    {
-        foreach (var goo in goos)
-        {
-            if (goo is null) continue;
-            switch (goo)
-            {
-                case GH_Mesh { Value: { IsValid: true } mesh }:
-                    dest.Add(mesh.DuplicateMesh());
-                    break;
-                case GH_Brep { Value: { IsValid: true } brep }:
-                    dest.Add(brep.DuplicateBrep());
-                    break;
-                case GH_Box boxGoo:
-                    dest.Add(boxGoo.Value);
-                    break;
-                case GH_Surface { Value: { IsValid: true } srf }:
-                    dest.Add(srf.Duplicate());
-                    break;
-                case GH_Extrusion { Value: { IsValid: true } ex }:
-                    dest.Add(ex.Duplicate());
-                    break;
-                case GH_SubD { Value: { IsValid: true } subd }:
-                    dest.Add(subd.Duplicate());
-                    break;
-                default:
-                {
-                    var sv = goo.ScriptVariable();
-                    if (sv is not null)
-                        dest.Add(sv);
-                    break;
-                }
-            }
-        }
     }
 
     private static void TryAppend(object g, List<Mesh> meshes)
