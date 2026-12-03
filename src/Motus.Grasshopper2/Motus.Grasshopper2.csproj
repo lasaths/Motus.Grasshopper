@@ -63,6 +63,16 @@
     <Compile Include="..\Motus.GH\Urdf\UrdfRobotLoad.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
     <Compile Include="..\Motus.GH\Urdf\UrdfVisualPreviewLoader.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
     <Compile Include="..\Motus.GH\Urdf\UrdfWriteTimeCache.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <!-- Batch 3: Grasshopper-free helpers; TrajectoryMerge, TerrainHeightRhino and RrtPlanSettings get their GH2 halves in Support\*.Gh2.cs. -->
+    <Compile Include="..\Motus.GH\ToolCapContract.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\PickPlaceTouchContract.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\FamilyHandoffWarnings.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\TrajectoryMerge.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Components\WalkingHexShared.cs" Link="Shared\Components\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\LeggedGaitRhino.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\TerrainHeightRhino.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\LeggedContactPreview.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\RrtPlanSettings.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
