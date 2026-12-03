@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (branch gh2) — Grasshopper 2 port, batch 1
+
+### Added
+
+- `src/Motus.Grasshopper2`: Grasshopper 2 plug-in beside the unchanged GH1 one (net8.0, `Grasshopper2` 9.0.26300.9401, version 3.0.0-alpha.1). Ports Collision Sphere / Plane / Box / Mesh / Scene, Planning Group, Attach Body and Terrain Patch, with GH1 to GH2 migration rules, interim GH1 PNG icons and `tests/Motus.Grasshopper2.Tests`. Plan and inventory: [docs/gh2-port.md](docs/gh2-port.md). Not yet loaded in Rhino 9.
+
 ## 2.3.0 — Motus.NET 2.3.0
 
 ### Changed
