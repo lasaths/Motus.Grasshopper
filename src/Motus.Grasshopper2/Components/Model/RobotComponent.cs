@@ -29,7 +29,7 @@ public sealed class RobotComponent : MotusComponent
         inputs.AddText("BaseLink", "B", "Base link name.").Set("base_link");
         inputs.AddText("TipLink", "Tip", "Tip link name.").Set("tool0");
         inputs.AddPlane("Base", "Bf", "Optional base frame override (TCP goals are in this frame).", Access.Item, Requirement.MayBeMissing);
-        inputs.AddGeneric("Tool", "Tl", "Optional Motus Tool definition.", Access.Item, Requirement.MayBeMissing);
+        inputs.AddGeneric("Tool", "Tl", "Optional Motus Tool (its Description mechanism is grafted at tool0).", Access.Item, Requirement.MayBeMissing);
         inputs.AddBoolean("AllDrivers", "All",
             "When true, Plan/Joint State = tip path + side-branch drivers (e.g. DKP). Tip-descendant tools (Robotiq) stay off Plan. Default tip path only.").Set(false);
         inputs.AddGeneric("Attach", "At", "Optional fixture geometry (Box/Mesh/Brep) grafted onto AttachLink: TreeFK + preview.", Access.Item, Requirement.MayBeMissing);
@@ -70,17 +70,33 @@ public sealed class RobotComponent : MotusComponent
             goo.PreviewGeometry = ClonePreview(goo.PreviewGeometry);
             if (hasBase) goo.BaseFrameOverride = FrameConversion.FromPlane(basePl);
 
-            if (toolValue is ToolDefinition tool)
+            var toolGoo = toolValue switch
             {
-                goo.Tool = tool;
-                // GH1 grafts a Tool Description mechanism here; the GH2 Motus Tool (which carries it) is not ported yet.
-                if (tool.Bindings is { Count: > 0 })
-                    access.AddWarning("Tool mechanism not attached",
-                        "Tool has Bindings but no Description mechanism; GH2 has no Motus Tool with a mechanism yet.");
+                ToolGoo { Value: not null } g => g,
+                ToolDefinition definition => new ToolGoo(definition),
+                _ => null
+            };
+            if (toolGoo is not null)
+            {
+                goo.Tool = toolGoo.Value;
+                if (toolGoo.Mechanism is not null)
+                {
+                    if (goo.Tree is null)
+                        access.AddWarning("Tool mechanism not attached",
+                            "Tool Description mechanism requires a kinematic tree (URDF/xacro robot) — mechanism was not attached.");
+                    else
+                        GraftDescription(access, goo, toolGoo.Mechanism, ResolveMechanismMount(access, goo.Tree, tipLink),
+                            Frame.Identity, "Tool mechanism");
+                }
+                else if (toolGoo.Value.Bindings is { Count: > 0 })
+                {
+                    access.AddWarning("Tool mechanism missing",
+                        "Tool has Bindings but no Description (Rd) — re-wire Motus Tool→Tl.");
+                }
             }
             else if (toolValue is not null)
             {
-                access.AddWarning("Tool ignored", "Tool must be a Motus Tool definition.");
+                access.AddWarning("Tool ignored", "Tool must be a Motus Tool.");
             }
 
             if (attachGeom is not null)
@@ -129,6 +145,24 @@ public sealed class RobotComponent : MotusComponent
         catch (Exception ex)
         {
             access.AddError("Robot load failed", ex.Message);
+        }
+    }
+
+    /// <summary>Prefer <c>tool0</c> for the tool mechanism graft when Tip is a different planning tip (same as GH1).</summary>
+    private static string ResolveMechanismMount(IDataAccess access, KinematicTree tree, string tipLink)
+    {
+        const string flange = "tool0";
+        if (string.Equals(tipLink, flange, StringComparison.OrdinalIgnoreCase))
+            return tipLink;
+        try
+        {
+            _ = tree.IndexOfLink(flange);
+            access.AddRemark("Tool mount", $"Tool mechanism mounted at '{flange}' (Tip '{tipLink}' is planning chain only).");
+            return flange;
+        }
+        catch (Exception)
+        {
+            return tipLink;
         }
     }
 
