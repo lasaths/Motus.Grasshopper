@@ -303,6 +303,10 @@ For URDF robots, preview shows mesh visuals (`.stl` / `.dae`) loaded from the UR
 
 Dense Motus paths executed as discrete MoveJ segments are stop-and-go; use Decimate to thin. Prefer `Q` → joint moves for planned path fidelity. Use `P` → linear TCP moves only for Cartesian-intent (LIN) paths — FK planes from joint-space / RRT trajectories are not a safe MoveL path (TCP re-interpolation can diverge). Warns when `AxisCount ≠ 6`. **`Family=aerial`:** HolonomicSE3 body poses — do **not** wire `Q` to UR MoveJ; prefer Export bodyPose / Preview body scrub. **`Family=urdf` with `AxisCount=0`:** empty Q — experimental free-flyer / meshless (not the dishonest “UR expect 6” warning). Controller handoff notes: [AGENTS.md](../AGENTS.md).
 
+Multi-robot timelines are for **Preview** and **Scrub**. Give Waypoints and Export a separate trajectory for each robot. Same-robot sequential plans may share an input when the model definition, joint order and base agree.
+
+On **Motus Export**, `Validate` checks joint limits and timing after preparation. If the check fails, the **Validation** output explains why and JSON, CSV and **Prepared Trajectory** stay empty. With `Validate` off, the status reads **Not checked**. This option does not run another collision check.
+
 JSON export includes `jointNames` when the robot model provides them. Point count is the length of `Times`; duration is the last `Times` value (native Grasshopper list ops). `Retime` stays a boolean; optional `Retimer` selects `TotgLite` (default), `Totg`, `SegmentTrapezoid`, or `Bottleneck` when Motus.NET supports it. The algorithms and references are documented in [motus-net/METHODS.md](motus-net/METHODS.md) and [citation-audit.md](citation-audit.md).
 
 **Motus Export URDF** is a thin wrapper over Motus.NET `UrdfWriter.Write`: wire a

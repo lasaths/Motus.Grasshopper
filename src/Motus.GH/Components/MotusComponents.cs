@@ -789,7 +789,7 @@ public sealed class MotusWaypointsComponent : MotusComponentBase
 
     protected override void SolveInstance(IGH_DataAccess da)
     {
-        if (!TrajectoryMerge.TryResolve(da, 0, this, GH_RuntimeMessageLevel.Remark, out var trajGoo))
+        if (!TrajectoryMerge.TryResolve(da, 0, this, GH_RuntimeMessageLevel.Remark, TrajectoryMerge.Use.Handoff, out var trajGoo))
             return;
 
         var t = trajGoo.Value!;
@@ -903,13 +903,13 @@ public sealed class MotusExportComponent : MotusComponentBase
     {
         p.AddTextParameter("Json", "J", "Trajectory as JSON", GH_ParamAccess.item);
         p.AddTextParameter("Csv", "C", "Trajectory as CSV", GH_ParamAccess.item);
-        p.AddTextParameter("Validation", "Val", "Validation summary when Validate=true", GH_ParamAccess.item);
+        p.AddTextParameter("Validation", "Val", "Limits and timing validation status; does not recheck collision", GH_ParamAccess.item);
         p[p.ParamCount - 1].Optional = true;
         p.AddParameter(new Param_MotusTrajectory(), "Prepared Trajectory", "Tr", "Trajectory on the exported clock, including retimed attachment events; wire to Preview or Waypoints", GH_ParamAccess.item);
     }
     protected override void SolveInstance(IGH_DataAccess da)
     {
-        if (!TrajectoryMerge.TryResolve(da, 0, this, GH_RuntimeMessageLevel.Warning, out var trajGoo)) return;
+        if (!TrajectoryMerge.TryResolve(da, 0, this, GH_RuntimeMessageLevel.Warning, TrajectoryMerge.Use.Handoff, out var trajGoo)) return;
         var t = trajGoo.Value!;
         if (t.AttachSpans.Count == 0 && trajGoo.AttachSpans is { Count: > 0 } legacySpans)
             t = new Trajectory(t.Robot, t.Points, legacySpans.Select(s =>
@@ -940,15 +940,17 @@ public sealed class MotusExportComponent : MotusComponentBase
             Diagnostics = trajGoo.DiagnosticsSnapshot,
             Provenance = trajGoo.ProvenanceSnapshot
         });
+        var accepted = TrajectoryHandoffPolicy.TryAcceptExport(validate, result.Validation, out var summary);
+        da.SetData(2, summary);
+        if (!accepted)
+        {
+            AddRuntimeMessage(GH_RuntimeMessageLevel.Error, summary);
+            return;
+        }
+
         da.SetData(0, result.Json);
         da.SetData(1, result.Csv);
         da.SetData(3, trajGoo.WithTrajectory(result.Trajectory));
-        if (validate && result.Validation is not null)
-        {
-            da.SetData(2, result.Validation.IsValid
-                ? "Valid."
-                : string.Join("; ", result.Validation.Errors));
-        }
     }
 
     private void AddExportFamilyWarnings(Trajectory trajectory, RobotContext ctx)
