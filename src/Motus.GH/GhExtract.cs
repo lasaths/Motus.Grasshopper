@@ -462,13 +462,13 @@ internal static class GhExtract
             PlanStatusKind.AutoCached => " (auto, cached).",
             _ => "."
         };
-        if (successCount == results.Count) return $"Success {successCount}/{results.Count}{suffix}";
+        if (PlanOutputCompleteness.IsComplete(results)) return $"Success {successCount}/{results.Count}{suffix}";
 
         var failedDetails = results
             .Select((result, index) => (result, index))
-            .Where(x => !x.result.Success)
-            .Select(x => $"Goal[{x.index}]: {FormatFailure(x.result)}");
-        return $"Success {successCount}/{results.Count}{suffix} {string.Join(" | ", failedDetails)}";
+            .Where(x => !x.result.Success || x.result.Trajectory is not { Points.Count: > 0 })
+            .Select(x => $"Goal {x.index + 1}: {(x.result.Success ? "no trajectory" : FormatFailure(x.result))}");
+        return $"No trajectory. {string.Join(" | ", failedDetails)}";
     }
 
     public static string BuildStatusMessage(IReadOnlyList<PlanningResult> results, bool cached) =>

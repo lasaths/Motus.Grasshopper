@@ -234,7 +234,8 @@ internal sealed class PlanWorker : WorkerInstance, IWorkerSkip, IWorkerPreloaded
     private List<TrajectoryGoo> BuildTrajectoryGoos()
     {
         var goos = new List<TrajectoryGoo>();
-        if (Result is null)
+        // A successful subset is diagnostic data, not the requested route.
+        if (Result is null || !PlanOutputCompleteness.IsComplete(Result.Results))
             return goos;
 
         if (Result.ChainedTrajectory is { } chained)
@@ -307,8 +308,7 @@ internal sealed class PlanWorker : WorkerInstance, IWorkerSkip, IWorkerPreloaded
         IReadOnlyList<TrajectoryGoo> goos,
         bool isAutoPlan)
     {
-        if (goos.Count > 0)
-            da.SetDataList(0, goos);
+        da.SetDataList(0, goos);
 
         var statusKind = isAutoPlan ? GhExtract.PlanStatusKind.Auto : GhExtract.PlanStatusKind.Manual;
         da.SetData(1, GhExtract.BuildStatusMessage(results, statusKind));

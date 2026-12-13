@@ -103,6 +103,11 @@ var goal = new JointState(Enumerable.Repeat(0.5, 6).ToArray());
 var jointResult = new JointLinearPlanner().Plan(new PlanningRequest(urRobot, start, goal));
 if (!jointResult.Success) Fail($"UR10e joint plan: {string.Join("; ", jointResult.Errors)}");
 Ok("UR10e URDF joint plan produces trajectory");
+if (!PlanOutputCompleteness.IsComplete([jointResult])
+    || PlanOutputCompleteness.IsComplete([])
+    || PlanOutputCompleteness.IsComplete([jointResult, PlanningResult.Failed(["Blocked"]), jointResult]))
+    Fail("Only complete plan sequences may produce a handoff trajectory");
+Ok("Incomplete goal sequences do not produce handoff trajectories");
 // Additional URDF loads (examples folder)
 var urdfPath = FindExampleUrdf(Path.Combine("examples", "assets", "ur10e", "ur10e_minimal.urdf"));
 var urdf = UrdfRobotLoader.Load(urdfPath, new UrdfLoadOptions { BaseLink = "base_link", TipLink = "tool0" });
