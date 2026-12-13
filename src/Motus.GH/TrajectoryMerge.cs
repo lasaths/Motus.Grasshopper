@@ -90,7 +90,19 @@ internal static class TrajectoryMerge
             return true;
         }
 
-        goo = Concatenate(valid);
+        if (use == Use.Handoff)
+        {
+            for (var i = 1; i < valid.Count; i++)
+            {
+                var a = valid[i - 1];
+                var b = valid[i];
+                if (!TrajectoryHandoffPolicy.SameJoinPose(a.Value!.Points[^1], EffectiveBase(a),
+                    b.Value!.Points[0], EffectiveBase(b)))
+                    return Reject(owner, $"Handoff blocked: trajectories {i} and {i + 1} do not meet at the same joint and base pose. Replan the connection or wire them separately.");
+            }
+        }
+
+        goo = Concatenate(valid, handoff: use == Use.Handoff);
         owner.AddRuntimeMessage(
             multiLevel,
             $"Concatenated {valid.Count} trajectories from Motus Plan (sequential goals).");
@@ -120,6 +132,9 @@ internal static class TrajectoryMerge
             return ConcatenateSequence(valid).Value!.DurationSeconds;
         return Concatenate(valid).Value!.DurationSeconds;
     }
+
+    private static Frame EffectiveBase(TrajectoryGoo goo) =>
+        goo.BaseFrameOverride ?? goo.Value!.Robot.Preset.BaseFrame.Frame;
 
     private static bool SameAgent(TrajectoryGoo a, TrajectoryGoo b) =>
         TrajectoryHandoffPolicy.SameAgent(a.Value!.Robot, a.BaseFrameOverride, b.Value!.Robot, b.BaseFrameOverride);
@@ -195,7 +210,7 @@ internal static class TrajectoryMerge
         };
     }
 
-    public static TrajectoryGoo Concatenate(IReadOnlyList<TrajectoryGoo> goos)
+    private static TrajectoryGoo Concatenate(IReadOnlyList<TrajectoryGoo> goos, bool handoff = false)
     {
         var first = goos[0];
         var points = new List<TrajectoryPoint>();
@@ -226,10 +241,11 @@ internal static class TrajectoryMerge
             var startIndex = 0;
             if (i > 0 && points.Count > 0)
             {
-                // Skip duplicate join waypoint when sequential goals share the previous end.
-                var prev = points[^1].JointState;
-                var next = traj.Points[0].JointState;
-                if (JointsNearlyEqual(prev, next))
+                var next = traj.Points[0];
+                // Handoff already checked exact continuity above; Preview keeps its
+                // existing near-duplicate handling for the playback clock.
+                if (handoff ? TrajectoryHandoffPolicy.IsPlainJoinStart(next)
+                            : JointsNearlyEqual(points[^1].JointState, next.JointState))
                     startIndex = 1;
             }
 

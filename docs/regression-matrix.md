@@ -26,6 +26,7 @@ CI smoke already covers GHX regenerate/validate, planner-only fence, `verify-mot
 - [ ] Export: family warnings mirror Waypoints; `Retime` remains bool and optional `Retimer` defaults to `TotgLite`.
 - [ ] Export: with `Validate` on, replace a valid input with a trajectory that fails joint-limit or timing validation. Confirm JSON, CSV and Prepared Trajectory clear and the Validation output names the failure. A passing input restores all outputs. With validation off, status reads Not checked.
 - [ ] Preview/Scrub: two loaded robot instances (including the same model at different bases) can share playback. The same combined input to Waypoints or Export is rejected with no trajectory outputs. Separate robot inputs and a same-robot sequence still resolve.
+- [ ] Waypoints/Export: for the same robot, reject two routes whose adjoining joint or base poses differ, before retiming, even with validation off. A continuous sequence still resolves. At a matching join, preserve tool and attachment events. Check valid → disconnected → valid clears and restores outputs without changing Preview/Scrub.
 - [ ] Example 10: Pick Place → one Program Auto Plan; SET 0.085/0.04; Preview holds Detach poses between cycles; plan ColScene = table only.
 - [ ] Docs/examples: component reference, README, AGENTS, and generated `.ghx` metadata reflect Motus.NET pin **2.3.0** (plugin **2.3.0**); Package Manager install documents `motus` **2.1.0** live.
 

@@ -41,6 +41,36 @@ internal static class HandoffPolicySmoke
         var start = new TrajectoryPoint(0, new JointState(new[] { 0.0, 0.0 }));
         var end = new TrajectoryPoint(1, new JointState(new[] { 0.25, 0.0 }));
         var badEnd = new TrajectoryPoint(1, new JointState(new[] { 5.0, 0.0 }));
+        var matchingStart = new TrajectoryPoint(0, new JointState(new[] { 0.25, 0.0 }));
+        var disconnectedStart = new TrajectoryPoint(0, new JointState(new[] { 0.5, 0.0 }));
+        var almostMatching = new TrajectoryPoint(0, new JointState(new[] { 0.25 + 1e-8, 0.0 }));
+        var invalid = new TrajectoryPoint(0, new JointState(new[] { double.NaN, 0.0 }));
+        var shortState = new TrajectoryPoint(0, new JointState(new[] { 0.25 }));
+        var movedBase = new TrajectoryPoint(0, matchingStart.JointState, baseFrameOverride: new BaseFrame(new Frame(0.1, 0, 0)));
+        var signedBase = new TrajectoryPoint(0, matchingStart.JointState, baseFrameOverride: new BaseFrame(new Frame(0, 0, 0, -1)));
+        var toolEvent = new TrajectoryPoint(0, matchingStart.JointState, MotionPrimitiveType.Set);
+        var attachEvent = new TrajectoryPoint(0, matchingStart.JointState, MotionPrimitiveType.Attach);
+        var delayedStart = new TrajectoryPoint(0.1, matchingStart.JointState);
+        Check(TrajectoryHandoffPolicy.SameJoinPose(end, Frame.Identity, matchingStart, Frame.Identity),
+            "An exact same-robot join preserves the two input paths");
+        Check(!TrajectoryHandoffPolicy.SameJoinPose(end, Frame.Identity, disconnectedStart, Frame.Identity),
+            "A disconnected joint join is rejected before retiming");
+        Check(!TrajectoryHandoffPolicy.SameJoinPose(end, Frame.Identity, almostMatching, Frame.Identity),
+            "A near match is not snapped to a new endpoint");
+        Check(!TrajectoryHandoffPolicy.SameJoinPose(invalid, Frame.Identity, invalid, Frame.Identity),
+            "A non-finite joint value cannot form a join");
+        Check(!TrajectoryHandoffPolicy.SameJoinPose(end, Frame.Identity, shortState, Frame.Identity),
+            "Different joint dimensions cannot form a join");
+        Check(!TrajectoryHandoffPolicy.SameJoinPose(end, Frame.Identity, movedBase, Frame.Identity),
+            "A recorded base jump cannot be hidden behind equal joints");
+        Check(TrajectoryHandoffPolicy.SameJoinPose(end, Frame.Identity, signedBase, Frame.Identity),
+            "Opposite quaternion signs represent the same boundary base pose");
+        Check(TrajectoryHandoffPolicy.IsPlainJoinStart(matchingStart) &&
+              !TrajectoryHandoffPolicy.IsPlainJoinStart(toolEvent) &&
+              !TrajectoryHandoffPolicy.IsPlainJoinStart(attachEvent) &&
+              !TrajectoryHandoffPolicy.IsPlainJoinStart(delayedStart),
+            "Only a plain time-zero duplicate can be dropped; join events and timing are preserved");
+
         var good = new Trajectory(first, new[] { start, end });
         var bad = new Trajectory(first, new[] { start, badEnd });
         var checkedOptions = new TrajectoryExportOptions { Validate = true };

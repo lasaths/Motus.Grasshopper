@@ -25,6 +25,33 @@ internal static class TrajectoryHandoffPolicy
                     && a.JointNames.SequenceEqual(b.JointNames, StringComparer.Ordinal)));
     }
 
+    internal static bool SameJoinPose(TrajectoryPoint end, Frame endBase, TrajectoryPoint start, Frame startBase)
+    {
+        if (end.JointState.AxisCount != start.JointState.AxisCount)
+            return false;
+        // Do not snap either endpoint: that would change the path adjacent to the join.
+        for (var i = 0; i < end.JointState.AxisCount; i++)
+        {
+            var q = end.JointState.Positions[i];
+            if (!double.IsFinite(q) || q != start.JointState.Positions[i])
+                return false;
+        }
+
+        var a = end.BaseFrameOverride?.Frame ?? endBase;
+        var b = start.BaseFrameOverride?.Frame ?? startBase;
+        return double.IsFinite(a.X) && double.IsFinite(a.Y) && double.IsFinite(a.Z) &&
+            double.IsFinite(a.Qw) && double.IsFinite(a.Qx) && double.IsFinite(a.Qy) && double.IsFinite(a.Qz) &&
+            a.X == b.X && a.Y == b.Y && a.Z == b.Z &&
+            ((a.Qw == b.Qw && a.Qx == b.Qx && a.Qy == b.Qy && a.Qz == b.Qz) ||
+             (a.Qw == -b.Qw && a.Qx == -b.Qx && a.Qy == -b.Qy && a.Qz == -b.Qz));
+    }
+
+    // Only drop a plain duplicate at time zero. Even a stationary join can start a tool
+    // or attachment event, or carry metadata that belongs to the second trajectory.
+    internal static bool IsPlainJoinStart(TrajectoryPoint start) =>
+        start.TimeSeconds == 0 && start.MotionType is null && start.SegmentIndex is null &&
+        start.BlendRadiusMeters is null && start.ToolState is null && start.BaseFrameOverride is null;
+
     internal static bool TryAcceptExport(
         bool validate, ValidationResult? result, out string summary)
     {
