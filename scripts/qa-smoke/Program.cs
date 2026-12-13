@@ -920,6 +920,20 @@ var fpGoals = new List<(JointState? joints, Plane? plane)> { (goal, null) };
 var fpCtx = PlanningContext.Create(urRobot);
 var fpA = PlanInputFingerprint.Compute(urRobot, null, null, fpGoals, start, fpCtx);
 var fpB = PlanInputFingerprint.Compute(urRobot, null, null, fpGoals, start, fpCtx);
+if (!PlanResultFreshness.CanPublish(fpB, fpA, isPlanning: false)
+    || PlanResultFreshness.CanPublish(fpB, fpA, isPlanning: true)
+    || PlanResultFreshness.CanPublish(fpB + ":changed", fpA, isPlanning: false)
+    || PlanResultFreshness.CanPublish(null, fpA, isPlanning: false)
+    || PlanResultFreshness.CanPublish(null, null, isPlanning: false))
+    Fail("Only completed plans for the current inputs may be published");
+var startA = new Plane(new Point3d(0, 0, 1), Vector3d.XAxis, Vector3d.YAxis);
+var startB = new Plane(new Point3d(0, 0, 2), Vector3d.XAxis, Vector3d.YAxis);
+if (PlanResultFreshness.CanPublish(
+        PlanInputFingerprint.WithAerialStartPlane(fpA, startA),
+        PlanInputFingerprint.WithAerialStartPlane(fpA, startB), isPlanning: false))
+    Fail("Changing the aerial start must invalidate the current plan");
+Ok("Pending, stale and invalid plans cannot publish");
+
 if (fpA != fpB) Fail("Identical plan inputs should produce the same fingerprint");
 var changedGoal = new List<(JointState? joints, Plane? plane)>
     { (new JointState(Enumerable.Repeat(0.6, 6).ToArray()), null) };

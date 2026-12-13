@@ -190,7 +190,7 @@ pin is simpler and grafts onto the loaded tree directly (see above).
 - Plane goals run a **workspace + IK reachability check on every solve** (no Plan click). Unreachable targets set Status/errors immediately and clear any cached trajectory.
 - Trajectory output preserves robot chain and frame overrides for preview/export.
 - **Manual mode (default):** toggling inputs does not replan; press **Plan** again. Unreachable plane goals still report immediately.
-- **Auto Plan** (right-click menu): replans when inputs change, debounced ~400 ms. Button shows **Replan** (amber) and skips debounce when clicked. Locked components never auto-replan. Status suffixes: `(auto)`, `(auto, cached)`, or `Planning…`. A remark appears while stale trajectories are still on the output.
+- **Auto Plan** (right-click menu): replans when inputs change, debounced ~400 ms. Button shows **Replan** (amber) and skips debounce when clicked. Locked components never auto-replan. Status suffixes: `(auto)`, `(auto, cached)`, or `Planning…`. When inputs change or a new plan is pending, the Trajectory output is empty and Duration is zero. Only a completed result for the current inputs is sent to Preview, Waypoints or Export.
 - `Status` reports success, errors, or validation warnings.
 - `Warnings` includes runtime capability text from `MotusCapabilities.Describe()` (managed/native OMPL/FCL status).
 - When `Collision` is unwired, a component remark notes that obstacle previews are visual only.
