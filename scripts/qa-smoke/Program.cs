@@ -172,6 +172,8 @@ var robotiqTcp = new Frame(0, 0, 0.1633, 0.7071067811865476, 0, 0.70710678118654
     Ok("URDF preview material parser resolves named and inline white colours");
 }
 
+HandoffPolicySmoke.Run();
+
 // Validation: out-of-limit joint
 var bad = new JointState(new[] { 99.0, 0, 0, 0, 0, 0 });
 var badVal = new TrajectoryValidator().Validate(

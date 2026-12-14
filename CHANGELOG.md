@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0 - Motus.NET 2.4.0
+
+- Updates the Motus.NET package pin to 2.4.0.
+- Waypoints and Export reject disconnected joint or base poses and multi-robot playback inputs. Preview and Scrub still support multi-robot playback.
+- Export suppresses JSON, CSV and the prepared trajectory when requested limits or timing validation fails. It does not recheck collision.
+
+
 ## 2.3.0 — Motus.NET 2.3.0
 
 ### Changed

@@ -7,9 +7,14 @@ using System.Collections.Generic;
 
 namespace Motus.GH;
 
-/// <summary>Concatenates Motus Plan multi-goal trajectory lists for Preview / Export / Waypoints.</summary>
+/// <summary>Concatenates Motus Plan multi-goal lists and isolates preview-only sequences.</summary>
 internal static class TrajectoryMerge
 {
+    internal enum Use { Preview, Handoff }
+
+    private const string PreviewOnly =
+        "This is a multi-robot playback sequence. Wire each robot's trajectory separately to Waypoints or Export.";
+
     /// <summary>
     /// Old documents may still serialize Trajectory as item after the list migration.
     /// Call from AddedToDocument so the first solve already uses list access.
@@ -27,6 +32,7 @@ internal static class TrajectoryMerge
         int index,
         GH_Component owner,
         GH_RuntimeMessageLevel multiLevel,
+        Use use,
         out TrajectoryGoo goo)
     {
         goo = null!;
@@ -39,9 +45,11 @@ internal static class TrajectoryMerge
         if (param.Access == GH_ParamAccess.item)
         {
             TrajectoryGoo? single = null;
-            if (!da.GetData(index, ref single) || single?.Value is null)
+            if (!da.GetData(index, ref single) || single?.Value is not { Points.Count: > 0 })
                 return false;
             param.Access = GH_ParamAccess.list;
+            if (use == Use.Handoff && single.SequenceAgents is { Count: > 0 })
+                return Reject(owner, PreviewOnly);
             goo = single;
             return true;
         }
@@ -57,14 +65,24 @@ internal static class TrajectoryMerge
         if (valid.Count == 0)
             return false;
 
+        if (use == Use.Handoff)
+        {
+            if (valid.Count != list.Count)
+                return Reject(owner, "Handoff blocked: the input includes an empty trajectory.");
+            if (valid.Any(g => g.SequenceAgents is { Count: > 0 }))
+                return Reject(owner, PreviewOnly);
+        }
+
         if (valid.Count == 1)
         {
             goo = valid[0];
             return true;
         }
 
-        if (valid.Any(g => !SameAgent(g.Value!, valid[0].Value!)))
+        if (valid.Any(g => !SameAgent(g, valid[0])))
         {
+            if (use == Use.Handoff)
+                return Reject(owner, PreviewOnly);
             goo = ConcatenateSequence(valid);
             owner.AddRuntimeMessage(
                 multiLevel,
@@ -72,11 +90,29 @@ internal static class TrajectoryMerge
             return true;
         }
 
-        goo = Concatenate(valid);
+        if (use == Use.Handoff)
+        {
+            for (var i = 1; i < valid.Count; i++)
+            {
+                var a = valid[i - 1];
+                var b = valid[i];
+                if (!TrajectoryHandoffPolicy.SameJoinPose(a.Value!.Points[^1], EffectiveBase(a),
+                    b.Value!.Points[0], EffectiveBase(b)))
+                    return Reject(owner, $"Handoff blocked: trajectories {i} and {i + 1} do not meet at the same joint and base pose. Replan the connection or wire them separately.");
+            }
+        }
+
+        goo = Concatenate(valid, handoff: use == Use.Handoff);
         owner.AddRuntimeMessage(
             multiLevel,
             $"Concatenated {valid.Count} trajectories from Motus Plan (sequential goals).");
         return true;
+    }
+
+    private static bool Reject(GH_Component owner, string reason)
+    {
+        owner.AddRuntimeMessage(GH_RuntimeMessageLevel.Error, reason);
+        return false;
     }
 
     /// <summary>Total scrub length Preview would play after the same merge rules.</summary>
@@ -92,19 +128,20 @@ internal static class TrajectoryMerge
             return 0;
         if (valid.Count == 1)
             return valid[0].Value!.DurationSeconds;
-        if (valid.Any(g => !SameAgent(g.Value!, valid[0].Value!)))
+        if (valid.Any(g => !SameAgent(g, valid[0])))
             return ConcatenateSequence(valid).Value!.DurationSeconds;
         return Concatenate(valid).Value!.DurationSeconds;
     }
 
-    private static bool SameAgent(Trajectory a, Trajectory b) =>
-        a.Robot.Preset.AxisCount == b.Robot.Preset.AxisCount
-        && string.Equals(a.Robot.Preset.Family, b.Robot.Preset.Family, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(a.Robot.Preset.ModelName, b.Robot.Preset.ModelName, StringComparison.OrdinalIgnoreCase);
+    private static Frame EffectiveBase(TrajectoryGoo goo) =>
+        goo.BaseFrameOverride ?? goo.Value!.Robot.Preset.BaseFrame.Frame;
+
+    private static bool SameAgent(TrajectoryGoo a, TrajectoryGoo b) =>
+        TrajectoryHandoffPolicy.SameAgent(a.Value!.Robot, a.BaseFrameOverride, b.Value!.Robot, b.BaseFrameOverride);
 
     /// <summary>
     /// Dual-agent pass-off clock: scrub duration = sum of segment times; <see cref="TrajectoryGoo.SequenceAgents"/>
-    /// holds the real robots. Clock <see cref="Trajectory"/> uses the last agent (arm) for pin outputs.
+    /// holds the real robots. The synthetic <see cref="Trajectory"/> is for Preview and Scrub only.
     /// </summary>
     public static TrajectoryGoo ConcatenateSequence(IReadOnlyList<TrajectoryGoo> goos)
     {
@@ -173,7 +210,7 @@ internal static class TrajectoryMerge
         };
     }
 
-    public static TrajectoryGoo Concatenate(IReadOnlyList<TrajectoryGoo> goos)
+    private static TrajectoryGoo Concatenate(IReadOnlyList<TrajectoryGoo> goos, bool handoff = false)
     {
         var first = goos[0];
         var points = new List<TrajectoryPoint>();
@@ -204,10 +241,11 @@ internal static class TrajectoryMerge
             var startIndex = 0;
             if (i > 0 && points.Count > 0)
             {
-                // Skip duplicate join waypoint when sequential goals share the previous end.
-                var prev = points[^1].JointState;
-                var next = traj.Points[0].JointState;
-                if (JointsNearlyEqual(prev, next))
+                var next = traj.Points[0];
+                // Handoff already checked exact continuity above; Preview keeps its
+                // existing near-duplicate handling for the playback clock.
+                if (handoff ? TrajectoryHandoffPolicy.IsPlainJoinStart(next)
+                            : JointsNearlyEqual(points[^1].JointState, next.JointState))
                     startIndex = 1;
             }
 

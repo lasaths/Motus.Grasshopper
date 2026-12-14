@@ -690,7 +690,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
     protected override void SolveInstance(IGH_DataAccess da)
     {
         _playWorldTransforms = null;
-        if (!TrajectoryMerge.TryResolve(da, 0, this, GH_RuntimeMessageLevel.Remark, out var trajGoo))
+        if (!TrajectoryMerge.TryResolve(da, 0, this, GH_RuntimeMessageLevel.Remark, TrajectoryMerge.Use.Preview, out var trajGoo))
         {
             ReleasePreviewResources();
             return;
