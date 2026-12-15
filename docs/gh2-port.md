@@ -40,14 +40,14 @@ In Rhino 9: drag the `.rhp` in (or `_PlugInManager`), then run `GH2Plugins` to c
 | Export URDF Write button | `Write` boolean input (wire a Button); writes on each solve while true |
 | `ToolGoo`, `TrajectoryGoo` (+ `AttachPreviewSpan`, `TrajectorySequenceAgent`), `LeggedBodyGoo`, `LeggedMechanismGoo` | `Support/*.cs` copies with the same names and members, no `GH_Goo`; tests check the members match. Leg, Body Pose, Joint State, End-effector State, Motion Segment, Sampling Settings, Collision Object travel as raw Motus.NET values |
 | Tool Cap, Tool State Preset face dropdowns | `Cap` / `Preset` text inputs after the GH1 inputs; the GH1 dropdown value is not migrated (defaults None / Open) |
-| Joint State `J` parameter Degrees option | `Degrees` boolean input after the GH1 inputs; not migrated (defaults false) |
+| Joint State `J` parameter Degrees option | `Degrees` input copies GH1 UseDegrees when available. Confirm it before enabling GH1 Reviewed |
 | Sampling Settings auto-attached Planner Value List | Text input; the planners in this build are listed in a remark |
 | Stewart / Walk coloured `DrawViewportMeshes` | Mesh outputs whose items carry the GH1 colour as `Display.Colour` meta data; Walk leg wires and contact rings are not drawn |
 | Waypoints `GH_Structure<GH_Number>` | `Garden.TreeFromTwigs` (one twig per waypoint) |
 | `TrajectoryMerge.TryResolve(IGH_DataAccess, …)` | `Support/TrajectoryMerge.Gh2.cs` partial reading a GH2 twig; the merge rules are the linked GH1 code |
 | PNG icons tinted by `MotusIcon` | Same PNGs via `AbstractIcon.FromBitmap` (interim; draw `.ghicon` or SVG icons later) |
 
-Migration: `Migration/Gh1Migrations.cs` maps each ported GH1 `ComponentGuid` to its GH2 `IoId` with `Gh1MigrationRule.Identity`. Components not yet ported open as GH1 interop components.
+Migration: `Migration/Gh1Migrations.cs` maps each ported GH1 `ComponentGuid` to its GH2 `IoId` using positional rules for static layouts and named inputs for Plan, Move and Joint State. Components not yet ported open as GH1 interop components.
 
 ## Inventory and plan
 
@@ -128,8 +128,8 @@ Batch 4 is done for Plan, Move, Program, Preview and the four Assembly component
 
 | GH1 component | GH1 Guid | GH2 IoId | Inputs/outputs mapped | Notes |
 |---|---|---|---|---|
-| Motus Plan | 8bb0bae3-527f-4e80-a8a4-c8a88b7276de | 6b7d3064-30c2-4897-b67c-e7da34860249 | 5/4 | Plans inside `Process` and uses GH2 background solving; cancel with `access.Solution.Token`. No Plan button or Auto Plan. `Body Path` is a boolean input that replaces the GH1 menu item. Adds nothing else: outputs Trajectory (twig), Status, Warnings, Duration |
-| Motus Move | 7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31 | 9cbc41cd-3903-46a5-9ee1-5b65a0b171d5 | 4/1 | Fixed pins: Type, Goal, Blend, ToolState, Step, Via, Samples, Duration, Tool Mode. `Tool Mode` is a native GH2 enum input. `Type` stays text so GH1 text wires migrate |
+| Motus Plan | 8bb0bae3-527f-4e80-a8a4-c8a88b7276de | 6b7d3064-30c2-4897-b67c-e7da34860249 | up to 8/4 | Plans inside `Process` and uses GH2 background solving; cancel with `access.Solution.Token`. No Plan button or Auto Plan. `Body Path` is a boolean input that replaces the GH1 menu item. Adds nothing else: outputs Trajectory (twig), Status, Warnings, Duration |
+| Motus Move | 7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31 | 9cbc41cd-3903-46a5-9ee1-5b65a0b171d5 | variable/1 | Fixed pins: Type, Goal, Blend, ToolState, Step, Via, Samples, Duration, Tool Mode. `Tool Mode` is a native GH2 enum input. `Type` stays text so GH1 text wires migrate |
 | Motus Program | 8d5f0b3e-2c4e-4f9b-0a7d-3e9c6b8f0d42 | beccd265-9efa-4d25-8fe3-413dfd7f5126 | 8/3 | Synchronous IndustrialMotionPlanner; the token is checked between steps |
 | Motus Assembly Structure | 8585f8a2-f9c2-46a2-8216-959233e54b3d | a53efc99-ffe9-40f8-86fb-cac5ae68aab6 | 4/2 | Needs `MOTUS_CONSTRUCTION`, now defined for the GH2 project |
 | Motus Assembly Site | d627c341-a801-4299-9c9e-dfe45d11a642 | 0456d50b-0d5e-46bb-b202-6d15c478afc7 | 6/1 | |
@@ -146,6 +146,8 @@ Headless check (RhinoCore without a window, GH2 document solved in-process), on 
 
 **Custom UI kept in batch 4:** none. Icons reuse the existing Motus PNG names (flow-arrow, line-segments, circles-three-plus, eye, bounding-box).
 
-**Migration risk:** Plan and Move have dynamic pins in GH1. The rules map the default GH1 layout (Plan with Collision shown, Move in PTP). Other GH1 pin layouts can map wires to the wrong GH2 input.
+**Migration checks.** Plan and Move map by GH1 input name. Unknown or repeated names stop migration. Joint State, Plan and Move start with GH1 Reviewed disabled. Verify joint units, Body Path, move type and Tool Mode before enabling that input. Confirm that advanced Plan wires still connect to Group, Attach and RRT Settings, circular moves use Via and Samples, and SET uses ToolState and Duration.
+
+Run `dotnet test tests/Motus.Grasshopper2.Tests -c Release` to check the mapping against saved GHX inputs, including `02_collision_srdf.ghx` and `04_motion_program.ghx`. Test opening those documents separately inside Rhino 9. The headless smoke test loads both GH2 plugins but cannot verify the GH1 import bridge or compare live wires.
 
 **GH1 split:** batch 4 moved the GH1-only members of `GhExtract` to `GhExtract.Gh1.cs` (58e20e0). Against the c94645a build, `Motus.GH.gha` matches for both TFMs once lambda ordinals are normalised (22 entries renumbered). Master later changed GH1 `GhExtract.cs` status text (Plan completeness), so master no longer matches c94645a.

@@ -17,6 +17,7 @@
     <Compile Include="..\..\src\Motus.GH\TrajectoryHandoffPolicy.cs" Link="Linked\%(Filename)%(Extension)" />
     <Compile Include="..\..\scripts\qa-smoke\HandoffPolicySmoke.cs" Link="Linked\%(Filename)%(Extension)" />
     <Using Include="Xunit" />
+    <Compile Include="../../src/Motus.Grasshopper2/Migration/SavedPins.cs" Link="Linked/SavedPins.cs" />
     <Compile Include="..\..\src\Motus.Grasshopper2\Support\CollisionNames.cs" Link="Linked\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

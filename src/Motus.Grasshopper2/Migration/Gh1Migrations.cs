@@ -4,7 +4,7 @@ namespace Motus.Gh2.Migration;
 
 /// <summary>
 /// Maps GH1 Motus components onto their GH2 counterparts so GH1 definitions open in GH2 with wires kept.
-/// GH2 finds this table by itself. Inputs and outputs keep their GH1 order; extra GH2 outputs (the
+/// GH2 finds this table by itself. Dynamic pins use semantic names; extra GH2 outputs (the
 /// preview "Mesh" outputs) come after the GH1 ones and start unconnected.
 /// Only ported components are listed; the rest open as GH1 interop components until they are ported.
 /// </summary>
@@ -45,13 +45,13 @@ public sealed class Gh1Migrations : IMigrationTable
         ("a4b5c6d7-e8f9-4012-b345-6789abcdef01", "e2a73cd8-f130-4915-ba31-b4028877cb1e", 5, 1), // Collision Boxes
         ("b5c6d7e8-f9a0-4123-c456-789abcdef012", "9a519660-abcc-46ec-9ce0-dc45e8a8819b", 9, 1), // Pick Place
         ("d9e3b2c1-5f4a-4b8d-9e2f-3c7a1d0b6f82", "8e7fece4-05b3-4dd4-a322-a1bcfc336303", 12, 1), // Joint Table
-        ("380f17c2-5d5f-4f77-a251-8309f25ef61e", "1ece996d-1e22-4c1b-953d-5d6b44283a2b", 2, 1), // Joint State (GH2 adds a Degrees input; the GH1 parameter Degrees option is not carried over)
+        ("380f17c2-5d5f-4f77-a251-8309f25ef61e", "1ece996d-1e22-4c1b-953d-5d6b44283a2b", 2, 1), // Joint State (GH2 adds Degrees and GH1 Reviewed)
         ("f1a2b3c4-d5e6-4789-a123-4567890abcde", "2f275784-5a6c-4aac-a641-96d9a9a9d058", 2, 1), // TCP Pose
         ("11d59b15-ffe2-488e-83b8-52eddf772025", "802e16ef-0779-4884-bb1a-9ffe8c960699", 5, 1), // Sampling Settings
         ("133ba1e0-5b0e-46f7-92e8-31aaa7e60a55", "bf9bf13d-030e-474b-b14d-5a26977ccc17", 2, 3), // Waypoints
         ("0a443b6f-605b-48e3-843c-cd0a709f8379", "6d125dd0-7861-49b8-b46e-fc05709dd2d3", 4, 4), // Export
-        ("8bb0bae3-527f-4e80-a8a4-c8a88b7276de", "6b7d3064-30c2-4897-b67c-e7da34860249", 5, 4), // Plan (default GH1 layout with Collision shown; GH2 adds Body Path; the GH1 menu modes are not carried over)
-        ("7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31", "9cbc41cd-3903-46a5-9ee1-5b65a0b171d5", 4, 1), // Move (GH1 PTP layout; GH2 adds Step, Via, Samples, Duration, Tool Mode)
+        ("8bb0bae3-527f-4e80-a8a4-c8a88b7276de", "6b7d3064-30c2-4897-b67c-e7da34860249", 8, 4), // Plan (maximum GH1 layout)
+        ("7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31", "9cbc41cd-3903-46a5-9ee1-5b65a0b171d5", 8, 1), // Move (union of GH1 pin layouts)
         ("8d5f0b3e-2c4e-4f9b-0a7d-3e9c6b8f0d42", "beccd265-9efa-4d25-8fe3-413dfd7f5126", 8, 3), // Program
         ("8585f8a2-f9c2-46a2-8216-959233e54b3d", "a53efc99-ffe9-40f8-86fb-cac5ae68aab6", 4, 2), // Assembly Structure
         ("d627c341-a801-4299-9c9e-dfe45d11a642", "0456d50b-0d5e-46bb-b202-6d15c478afc7", 6, 1), // Assembly Site
@@ -62,18 +62,39 @@ public sealed class Gh1Migrations : IMigrationTable
         // and the 14 Motus typed params (Param_MotusRobot ... Param_MotusRobotDescription). GH2 uses its native slider and generic params.
     ];
 
-    public IEnumerable<IMigrateBase> CreateMigrators() =>
-        Rules.Select(r =>
+    public IEnumerable<IMigrateBase> CreateMigrators()
+    {
+        foreach (var r in Rules)
         {
-            var rule = Gh1MigrationRule.Identity(r.Gh1, r.Gh2, r.Inputs, r.Outputs);
-            // Identity maps pin positions only. Require review before a migrated component
-            // can emit data when the GH1 menu state or pin layout cannot be inferred.
-            return (IMigrateBase)(r.Gh1 switch
+            if (r.Gh1 is SavedPins.JointState or SavedPins.Plan or SavedPins.Move)
+                yield return new ReviewedMigration(r.Gh1, r.Gh2, r.Outputs);
+            else
+                yield return Gh1MigrationRule.Identity(r.Gh1, r.Gh2, r.Inputs, r.Outputs);
+        }
+    }
+
+    private sealed class ReviewedMigration(string source, string target, int outputs) : IMigrateComponent
+    {
+        public Guid Grasshopper1Id => Guid.Parse(source);
+
+        public Grasshopper2.Doc.IDocumentObject Migrate(Grasshopper2.Interop.IGH_Component component)
+        {
+            // Some GH1 definitions predate Plan's Duration output or the optional Robot input.
+            var map = SavedPins.Map(source, Enumerable.Range(0, component.InputCount)
+                .Select(i => component.Input(i).Name));
+            if (component.OutputCount > outputs)
+                throw new InvalidOperationException($"Unsupported GH1 {component.Name} output count {component.OutputCount}.");
+            var outputMap = Enumerable.Range(0, component.OutputCount).Select(i => (i, i)).ToArray();
+            var rule = new Gh1MigrationRule(source, target, map, outputMap)
+                .WithValue(source == SavedPins.JointState ? 3 : 9, [false]);
+            // GH1 exposes the option on Param_Number, not on the generic interop wrapper.
+            if (source == SavedPins.JointState)
             {
-                "380f17c2-5d5f-4f77-a251-8309f25ef61e" => rule.WithValue(3, [false]), // Joint State
-                "8bb0bae3-527f-4e80-a8a4-c8a88b7276de" => rule.WithValue(9, [false]), // Plan
-                "7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31" => rule.WithValue(9, [false]), // Move
-                _ => rule
-            });
-        });
+                var joints = component.Input(map.Single(pair => pair.Target == 0).Source).UnderlyingObject;
+                if (joints.GetType().GetProperty("UseDegrees")?.GetValue(joints) is bool degrees)
+                    rule = rule.WithValue(2, [degrees]);
+            }
+            return ((IMigrateComponent)rule).Migrate(component);
+        }
+    }
 }
