@@ -60,6 +60,8 @@ public sealed class MotusPlanComponent : MotusAsyncComponentBase, IGH_VariablePa
 
     protected override bool ShouldAbortRunningWorkers() => false;
 
+    protected override bool RetainDownstreamWhileRunning => false;
+
     protected override void BeforeSolveInstance()
     {
         if (IsReadyToSetData)
@@ -350,14 +352,13 @@ public sealed class MotusPlanComponent : MotusAsyncComponentBase, IGH_VariablePa
         Message = "Preparing";
         OnDisplayExpired(true);
         LaunchWorker(da, snapshot);
-        EmitOutputs(da, GhExtract.PlanStatusKind.Planning, activity);
+        EmitOutputs(da, GhExtract.PlanStatusKind.Planning, activity, fingerprint: fingerprint);
     }
 
     internal void ApplyWorkerResult(
         string fingerprint,
         IReadOnlyList<PlanningResult> results,
         IReadOnlyList<TrajectoryGoo> goos,
-        bool isAutoPlan,
         IReadOnlyList<string> remarks)
     {
         _cached = results.ToList();
@@ -365,6 +366,20 @@ public sealed class MotusPlanComponent : MotusAsyncComponentBase, IGH_VariablePa
         _lastPlannedFingerprint = fingerprint;
         // Defer runtime messages until the SetData SolveInstance pass (see SolveInstance).
         _pendingRemarks = remarks.ToList();
+    }
+
+    internal void DiscardWorkerResult(IGH_DataAccess da, string? error)
+    {
+        _cached = null;
+        _cachedGoos = null;
+        _pendingRemarks = [];
+        _lastPlannedFingerprint = null;
+        var status = error ?? (_autoPlan
+            ? "Inputs changed; result discarded. Replanning."
+            : "Inputs changed; result discarded. Click Plan to update.");
+        EmitOutputs(da, GhExtract.PlanStatusKind.Manual, emitCache: false, statusOverride: status);
+        if (!Locked && (_autoPlan || _run))
+            RequestSolutionRefresh();
     }
 
     internal void ReportCachedFailuresIfNeeded()
@@ -521,40 +536,26 @@ public sealed class MotusPlanComponent : MotusAsyncComponentBase, IGH_VariablePa
         string? statusOverride = null,
         string? fingerprint = null)
     {
-        if (emitCache)
+        var isPlanning = statusKind == GhExtract.PlanStatusKind.Planning;
+        var publishCache = emitCache &&
+            PlanResultFreshness.CanPublish(fingerprint, _lastPlannedFingerprint, isPlanning);
+        var goos = publishCache ? _cachedGoos : null;
+        var result = publishCache ? _cached : null;
+        if (result is not null)
+            ReportCachedFailuresIfNeeded();
+
+        if (emitCache && !isPlanning && !publishCache && _lastPlannedFingerprint is not null)
         {
-            if (statusKind != GhExtract.PlanStatusKind.Planning && _cached is not null)
-                ReportCachedFailuresIfNeeded();
-
-            if (_cachedGoos is { Count: > 0 })
-                da.SetDataList(0, _cachedGoos);
-
-            if (statusKind == GhExtract.PlanStatusKind.Planning && _cachedGoos is { Count: > 0 })
-            {
-                AddRuntimeMessage(GH_RuntimeMessageLevel.Remark,
-                    "Trajectory is from previous inputs; replanning in background…");
-            }
-            else if (statusKind == GhExtract.PlanStatusKind.ManualCached &&
-                     fingerprint is not null &&
-                     _lastPlannedFingerprint is not null &&
-                     fingerprint != _lastPlannedFingerprint &&
-                     _cachedGoos is { Count: > 0 })
-            {
-                AddRuntimeMessage(GH_RuntimeMessageLevel.Remark,
-                    "Inputs changed — click Plan (or enable Auto Plan) to update Trajectory.");
-            }
-
-            da.SetData(1, statusOverride ?? GhExtract.BuildStatusMessage(_cached, statusKind, activity));
-            if (_cached is not null)
-                da.SetDataList(2, GhExtract.BuildWarnings(_cached));
-            EmitDuration(da, TrajectoryMerge.TotalDurationSeconds(_cachedGoos));
-            return;
+            statusOverride ??= "Inputs changed; click Plan (or enable Auto Plan).";
+            AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, statusOverride);
         }
 
-        da.SetDataList(0, Array.Empty<TrajectoryGoo>());
-        da.SetData(1, statusOverride ?? "Fix input errors.");
-        da.SetDataList(2, Array.Empty<string>());
-        EmitDuration(da, 0.0);
+        da.SetDataList(0, goos is null ? Array.Empty<TrajectoryGoo>() : goos);
+        da.SetData(1, statusOverride ?? (emitCache
+            ? GhExtract.BuildStatusMessage(result, statusKind, activity)
+            : "Fix input errors."));
+        da.SetDataList(2, result is null ? Array.Empty<string>() : GhExtract.BuildWarnings(result));
+        EmitDuration(da, TrajectoryMerge.TotalDurationSeconds(goos));
     }
 
     private void EmitDuration(IGH_DataAccess da, double seconds)

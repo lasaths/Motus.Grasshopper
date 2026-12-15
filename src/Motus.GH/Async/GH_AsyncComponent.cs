@@ -62,6 +62,9 @@ public abstract class GH_AsyncComponent : GH_Component
     /// <summary>When false, an in-flight worker survives re-solves (e.g. cached idle passes).</summary>
     protected virtual bool ShouldAbortRunningWorkers() => true;
 
+    /// <summary>Whether a running worker may leave earlier outputs visible downstream.</summary>
+    protected virtual bool RetainDownstreamWhileRunning => true;
+
     public override void AddedToDocument(GH_Document doc)
     {
         base.AddedToDocument(doc);
@@ -136,7 +139,7 @@ public abstract class GH_AsyncComponent : GH_Component
         lock (_lifecycleLock)
         {
             // Keep stale downstream data only while background work is still running.
-            if (_isRunning && !_isReadyToSetData)
+            if (RetainDownstreamWhileRunning && _isRunning && !_isReadyToSetData)
                 return;
         }
 

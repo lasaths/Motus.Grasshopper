@@ -155,7 +155,7 @@ internal sealed class PlanInputSnapshot
             RrtSettings = rrtSettings,
             CollisionInputWired = collisionParse.Wired,
             CollisionWarning = collisionParse.Warning,
-            Fingerprint = fingerprint + ":bodyPath=" + owner.BodyPathMode,
+            Fingerprint = PlanInputFingerprint.WithAerialStartPlane(fingerprint, aerialStartPlane) + ":bodyPath=" + owner.BodyPathMode,
             BodyPathMode = owner.BodyPathMode,
             AerialStartPlane = aerialStartPlane,
             IsAutoPlan = owner.AutoPlanEnabled,

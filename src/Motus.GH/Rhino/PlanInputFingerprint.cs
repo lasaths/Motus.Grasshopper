@@ -131,6 +131,15 @@ public static class PlanInputFingerprint
         return sb.ToString();
     }
 
+    internal static string WithAerialStartPlane(string fingerprint, Plane? aerialStart)
+    {
+        if (aerialStart is not { } plane)
+            return fingerprint;
+        var sb = new StringBuilder(fingerprint);
+        AppendPlane(sb, "aerialStart", plane);
+        return sb.ToString();
+    }
+
     private static void AppendJoints(StringBuilder sb, string label, IReadOnlyList<double> joints)
     {
         sb.Append(label).Append(':');

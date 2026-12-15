@@ -55,9 +55,7 @@ internal sealed class PlanWorker : WorkerInstance, IWorkerSkip, IWorkerPreloaded
     public List<string> RuntimeRemarks { get; } = [];
     public PlanPhaseTimings Timings { get; } = new();
 
-    private bool _resultsCommitted;
     private bool _inputsReady;
-    private List<TrajectoryGoo>? _cachedGoos;
 
     public PlanWorker(MotusPlanComponent owner) => _owner = owner;
 
@@ -108,8 +106,6 @@ internal sealed class PlanWorker : WorkerInstance, IWorkerSkip, IWorkerPreloaded
         SkipWork = false;
         Result = null;
         RuntimeRemarks.Clear();
-        _resultsCommitted = false;
-        _cachedGoos = null;
 
         if (_inputsReady)
         {
@@ -211,25 +207,23 @@ internal sealed class PlanWorker : WorkerInstance, IWorkerSkip, IWorkerPreloaded
         if (Result is null || Result.Cancelled)
             return;
 
-        var goos = EnsureCachedGoos();
-        CommitCachedResults();
-        WriteOutputs(da, Result.Results, goos, IsAutoPlan);
-    }
-
-    public override void CommitCachedResults()
-    {
-        if (Result is null || Result.Cancelled || _resultsCommitted)
+        // Completion can be queued before another input change reaches the
+        // component. Re-read the inputs on the GH thread before committing or
+        // exposing any result; the pre-solve worker callback must not commit it.
+        if (!PlanInputSnapshot.TryCollect(da, _owner, out var current, out var error) ||
+            !PlanResultFreshness.CanPublish(current?.Fingerprint, Fingerprint, isPlanning: false))
+        {
+            CompletionMessage = "Plan not current";
+            _owner.DiscardWorkerResult(da, error);
             return;
+        }
 
         var sw = Stopwatch.StartNew();
-        var goos = EnsureCachedGoos();
-        _owner.ApplyWorkerResult(Fingerprint, Result.Results, goos, IsAutoPlan, RuntimeRemarks);
+        var goos = BuildTrajectoryGoos();
+        _owner.ApplyWorkerResult(Fingerprint, Result.Results, goos, RuntimeRemarks);
         Timings.CommitMs = sw.ElapsedMilliseconds;
-        _resultsCommitted = true;
+        WriteOutputs(da, Result.Results, goos, IsAutoPlan);
     }
-
-    private List<TrajectoryGoo> EnsureCachedGoos() =>
-        _cachedGoos ??= BuildTrajectoryGoos();
 
     private List<TrajectoryGoo> BuildTrajectoryGoos()
     {
