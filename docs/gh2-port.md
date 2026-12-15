@@ -96,3 +96,31 @@ Batch: 1, 2 and 3 = done (every row with an IoId); 4 = async planning; 5 = Previ
 ## Next step that needs a decision
 
 The GH2 robot carrier is a copy of the GH-free part of GH1 `RobotModelGoo` (a test checks the members match). Splitting `RobotModelGoo` the same way (GH-free partial + `*.Gh1.cs` with the `GH_Goo` base and `GH_IO`) would remove the copy; it is outside the files approved for batch 2.
+
+## Batch 4 (15 Dec 2026)
+
+Batch 4 is done for Plan, Move, Program, Preview and the four Assembly components. The `gh2` branch was merged into `master` (5e70fd7, merged in 2c2941f).
+
+| GH1 component | GH1 Guid | GH2 IoId | Inputs/outputs mapped | Notes |
+|---|---|---|---|---|
+| Motus Plan | 8bb0bae3-527f-4e80-a8a4-c8a88b7276de | 6b7d3064-30c2-4897-b67c-e7da34860249 | 5/4 | Plans inside `Process` and uses GH2 background solving; cancel with `access.Solution.Token`. No Plan button or Auto Plan. `Body Path` is a boolean input that replaces the GH1 menu item. Adds nothing else: outputs Trajectory (twig), Status, Warnings, Duration |
+| Motus Move | 7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31 | 9cbc41cd-3903-46a5-9ee1-5b65a0b171d5 | 4/1 | Fixed pins: Type, Goal, Blend, ToolState, Step, Via, Samples, Duration, Tool Mode. `Tool Mode` is a native GH2 enum input. `Type` stays text so GH1 text wires migrate |
+| Motus Program | 8d5f0b3e-2c4e-4f9b-0a7d-3e9c6b8f0d42 | beccd265-9efa-4d25-8fe3-413dfd7f5126 | 8/3 | Synchronous IndustrialMotionPlanner; the token is checked between steps |
+| Motus Assembly Structure | 8585f8a2-f9c2-46a2-8216-959233e54b3d | a53efc99-ffe9-40f8-86fb-cac5ae68aab6 | 4/2 | Needs `MOTUS_CONSTRUCTION`, now defined for the GH2 project |
+| Motus Assembly Site | d627c341-a801-4299-9c9e-dfe45d11a642 | 0456d50b-0d5e-46bb-b202-6d15c478afc7 | 6/1 | |
+| Motus Assembly Plan | dacb82c2-aaaa-4703-a074-ce482518c24f | a1320c12-ed63-4f55-a51a-b553a5e567a4 | 11/4 | `Run` input replaces the GH1 button. The planner cannot be cancelled mid-run |
+| Motus Assembly Preview | edc2b97a-2acb-461b-95af-0530cd3c983d | 60f83ab2-b4b7-4952-b4cb-3d6fba0506db | 2/5 | Meshes on outputs |
+| Motus Preview | d4a8f1c2-3e5b-4a7d-9c1e-8f2b6d4e0a91 | 0c46e70b-2c4a-4a08-af64-82be7c9cd26a | 4/6 | Robot at a 0-1 `Position` driven by a native GH2 slider. No Play/Stop, HUD or colour menus. Adds `Start Meshes` and `Obstacles`. Multi-agent sequences preview the last agent only |
+
+Headless check (RhinoCore without a window, GH2 document solved in-process), on the master build 7cfa9b1:
+- Example 12 Warren truss: Structure, Site, Assembly Plan and Assembly Preview all completed. Verdict `7/7 built, collision-free`, 21 tasks, Preview at t=1 gave 19 robot meshes and 7 placed meshes.
+- Example 01: Plan with a joint goal gave 33 points, `Success 1/1 (auto).`; with a plane goal it gave 151 points. Preview, Waypoints (33 and 151 planes) and Export (JSON, CSV) accepted the Plan trajectory.
+- Example 04: Move PTP, LIN and SET into Program gave 183 points, `Success.`; Preview, Waypoints and Export accepted it.
+
+**Intentionally GH1-only (Lassie, 15 Dec 2026):** Motus Scrub Slider (e1f2a3b4-c5d6-4789-a012-3456789abc01) and the 14 Motus typed params (`Param_Motus*`). GH2's native number slider (wired to Preview `Position`) and generic params replace them, so they get no GH2 port and no migration rule. The same note is next to the migration table in `Migration/Gh1Migrations.cs`.
+
+**Custom UI kept in batch 4:** none. Icons reuse the existing Motus PNG names (flow-arrow, line-segments, circles-three-plus, eye, bounding-box).
+
+**Migration risk:** Plan and Move have dynamic pins in GH1. The rules map the default GH1 layout (Plan with Collision shown, Move in PTP). Other GH1 pin layouts can map wires to the wrong GH2 input.
+
+**GH1 split:** batch 4 moved the GH1-only members of `GhExtract` to `GhExtract.Gh1.cs` (58e20e0). Against the c94645a build, `Motus.GH.gha` matches for both TFMs once lambda ordinals are normalised (22 entries renumbered). Master later changed GH1 `GhExtract.cs` status text (Plan completeness), so master no longer matches c94645a.

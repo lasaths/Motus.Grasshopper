@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased — Grasshopper 2 port, batches 1–3
+## Unreleased — Grasshopper 2 port, batches 1–4
 
 ### Added
+
+- GH2 batch 4: Plan, Move, Program, Preview and Assembly Structure / Site / Plan / Preview, with migration rules. `MOTUS_CONSTRUCTION` is defined for the GH2 project. Plan and Program plan inside GH2 background solving. GH1-only members of `GhExtract` moved to `GhExtract.Gh1.cs`. Motus Scrub Slider and the 14 Motus typed params stay GH1-only (GH2 native slider and generic params) and get no migration rule.
 
 - GH2 batch 3: Serial Chain, Stewart, Tool, Load Mesh, Tool State, Joint Table, Joint State, TCP Pose, Leg, Body, Mechanism, Body Pose, Walk, Reach Samples, Collision Boxes, Pick Place, Sampling Settings, Waypoints and Export, with migration rules. Face dropdowns and the Joint State Degrees option became inputs after the GH1 inputs. Motus Robot grafts a Motus Tool Description mechanism. Stewart and Walk mesh outputs carry the GH1 preview colours as meta data.
 
