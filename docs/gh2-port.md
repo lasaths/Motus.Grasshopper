@@ -2,7 +2,7 @@
 
 **Alpha, batch 4.** The headless examples below describe the earlier build at 7cfa9b1. Recheck migrations in Rhino 9 before distributing a new build.
 
-The [two-plugin check](../scripts/verify-gh2/README.md) ran in Rhino 9.1.26315 on Windows. Plan produced a 33-point route. Enabling validation on the next solve cleared all three export payloads because joint acceleration exceeded its limit. The check also rejected a malformed goal list and blocked an unreviewed Joint State. Saved-definition migration still needs interactive checks.
+The two-plugin check (kept in the repository of the second plug-in) ran in Rhino 9.1.26315 on Windows. Plan produced a 33-point route. Enabling validation on the next solve cleared all three export payloads because joint acceleration exceeded its limit. The check also rejected a malformed goal list and blocked an unreviewed Joint State. Saved-definition migration still needs interactive checks.
 
 | Component | GH2 behavior | Migration check |
 |---|---|---|
@@ -12,7 +12,7 @@ The [two-plugin check](../scripts/verify-gh2/README.md) ran in Rhino 9.1.26315 o
 | Export | A failed validation suppresses payloads | Solve a valid route followed by an invalid one |
 | Preview | Native Position slider and generic parameters | GH1 Scrub Slider and typed parameters remain GH1-only |
 
-Use one aerial goal per solve. For a sequence, pass the terminal body pose to the next start. The native slider replaces playback controls. Bambino studio HUD instructions apply to a separate preview.
+Use one aerial goal per solve. For a sequence, pass the terminal body pose to the next start. The native slider replaces playback controls.
 
 ## Layout
 
