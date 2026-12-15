@@ -77,6 +77,10 @@ Do **not** MoveL FK planes from joint-space RRT. Gate handoff on **`Preset.Famil
 
 **Motus Export** JSON/CSV stays for scripts and PlanBundle-style handoff.
 
+## README media
+
+The README has a short looping animation of robot motion. Record it in Rhino and Grasshopper. Do not reuse the web-viewer animation of Motus.NET. Use the Dark studio look (`#111214` background, matte Signal Vermilion `#E64A19` accents).
+
 ## Icons
 
 Phosphor 24×24 duotone PNGs in `src/Motus.GH/Resources/icons/`; tinted in `MotusIcon.cs` / `MotusPalette` by subcategory (Model `#00DB87`, Legged emerald→periwinkle, Urdf quieter emerald, Plan `#787DFA`, Collision peach, Preview lavender, Export `#AFFC41`; chrome `#0A2E33`). Fetch via `.agents/skills/phosphor-icons` CLI:
