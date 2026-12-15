@@ -37,7 +37,7 @@ Product tiers (Supported / Advanced / Experimental) toward Yak GA **2.0.0**: [su
 
 ## Assembly
 
-Experimental: compiled with `MOTUS_CONSTRUCTION` — NuGet builds reference the `Motus.Construction` **2.1.0** package; `-UseLocal` builds use the sibling Motus.NET `src/Motus.Construction`. Thin wrappers over Motus.NET `AssemblyPlanner.Plan` — the structure is input data (no Warren-specific code in GH). Planning / preview only. Example: `examples/12_bamboo_truss_assembly.ghx`.
+Experimental: compiled with `MOTUS_CONSTRUCTION` — NuGet builds reference the pinned `Motus.Construction` package; `-UseLocal` builds use the sibling Motus.NET `src/Motus.Construction`. Thin wrappers over Motus.NET `AssemblyPlanner.Plan` — the structure is input data (no Warren-specific code in GH). Planning / preview only. Example: `examples/12_bamboo_truss_assembly.ghx`.
 
 | Component | Inputs | Outputs |
 |-----------|--------|---------|
