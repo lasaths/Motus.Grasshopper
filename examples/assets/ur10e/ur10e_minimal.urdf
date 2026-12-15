@@ -28,21 +28,21 @@
   <link name="upper_arm_link">
     <!-- Link stretches toward elbow at y=-0.6127 -->
     <visual>
-      <origin xyz="0 -0.306" rpy="0 0 0"/>
+      <origin xyz="0 -0.306 0" rpy="0 0 0"/>
       <geometry><box size="0.12 0.56 0.12"/></geometry>
     </visual>
     <collision>
-      <origin xyz="0 -0.306" rpy="0 0 0"/>
+      <origin xyz="0 -0.306 0" rpy="0 0 0"/>
       <geometry><box size="0.12 0.56 0.12"/></geometry>
     </collision>
   </link>
   <link name="forearm_link">
     <visual>
-      <origin xyz="0 -0.285" rpy="0 0 0"/>
+      <origin xyz="0 -0.285 0" rpy="0 0 0"/>
       <geometry><box size="0.10 0.52 0.10"/></geometry>
     </visual>
     <collision>
-      <origin xyz="0 -0.285" rpy="0 0 0"/>
+      <origin xyz="0 -0.285 0" rpy="0 0 0"/>
       <geometry><box size="0.10 0.52 0.10"/></geometry>
     </collision>
   </link>

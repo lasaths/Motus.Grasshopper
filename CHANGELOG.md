@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Grasshopper 2 port, batches 1–3
+
+### Added
+
+- GH2 batch 3: Serial Chain, Stewart, Tool, Load Mesh, Tool State, Joint Table, Joint State, TCP Pose, Leg, Body, Mechanism, Body Pose, Walk, Reach Samples, Collision Boxes, Pick Place, Sampling Settings, Waypoints and Export, with migration rules. Face dropdowns and the Joint State Degrees option became inputs after the GH1 inputs. Motus Robot grafts a Motus Tool Description mechanism. Stewart and Walk mesh outputs carry the GH1 preview colours as meta data.
+
+- GH2 batch 2: Robot, UR10e Robotiq, Robot Info, Robot From Description, Urdf Link / Joint / Assemble / Explode / Attach and Export URDF, with migration rules. Robot sources output their home-pose preview meshes on a `Mesh` output; Export URDF writes while its `Write` input is true.
+
+### Changed
+
+- GH1-only members of `TerrainHeightRhino` (batch 3) moved to `TerrainHeightRhino.Gh1.cs`, same as the batch 2 split.
+- GH1-only members of `RrtPlanSettings`, `UrdfPathResolver`, `PlanInputSnapshot`, `TrajectoryMerge` and `RobotViewportPreview` moved to `*.Gh1.cs` partial files so the GH2 plug-in can link the rest. No GH1 behaviour change.
+
+- `src/Motus.Grasshopper2`: Grasshopper 2 plug-in beside the unchanged GH1 one (net8.0, `Grasshopper2` 9.0.26300.9401, version 3.0.0-alpha.1). Ports Collision Sphere / Plane / Box / Mesh / Scene, Planning Group, Attach Body and Terrain Patch, with GH1 to GH2 migration rules, interim GH1 PNG icons and `tests/Motus.Grasshopper2.Tests`. Plan and inventory: [docs/gh2-port.md](docs/gh2-port.md). Not yet loaded in Rhino 9.
 ## 2.4.0 - Motus.NET 2.4.0
 
 - Updates the Motus.NET package pin to 2.4.0.

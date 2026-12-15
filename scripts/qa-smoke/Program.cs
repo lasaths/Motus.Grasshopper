@@ -276,20 +276,26 @@ Ok("RRT Connect avoids obstacle with RobotMeshCollisionChecker");
 // Motus Plan 0.7: plane-goal LIN blocked by collision → IK + RRT fallback
 // (RhinoCommon runtime required — run locally with Rhino NuGet restore)
 {
+    // Use the full joint transforms for Cartesian IK. The minimal example only approximates the arm.
+    var dodgeRobot = ur10eFull.ToModel();
+    var dodgePreset = dodgeRobot.Preset;
+    var dodgeChain = ur10eFull.Chain;
     var dodgeStart = new JointState(new[] { 0.0, -1.5708, 1.5708, -1.5708, 0.0, 0.0 });
     var dodgeGoalJoints = new JointState(new[] { 1.2, -1.0, 1.2, -1.6, -1.5708, 0.0 });
-    var dodgeFk = KinematicsResolver.CreateFkSolver(urPreset, urChain);
-    var dodgeCartGoal = new CartesianPose(dodgeFk.ComputeTcp(dodgeGoalJoints, urPreset.BaseFrame, urPreset.ToolFrame).Tcp);
-    var dodgeChecker = CollisionCheckerFactory.Create(urRobot)
+    var dodgeFk = KinematicsResolver.CreateFkSolver(dodgePreset, dodgeChain);
+    var dodgeCartGoal = new CartesianPose(dodgeFk.ComputeTcp(dodgeGoalJoints, dodgePreset.BaseFrame, dodgePreset.ToolFrame).Tcp);
+    var dodgeChecker = CollisionCheckerFactory.Create(dodgeRobot)
         ?? throw new InvalidOperationException("Expected collision checker for UR robot");
-    var freeLin = new CartesianLinearPathPlanner(urPreset, urChain).PlanToResult(
-        new CartesianPlanningRequest(urRobot, dodgeStart, dodgeCartGoal, new PlanningOptions { MaxJointStepRadians = 0.05 }),
+    var freeLin = new CartesianLinearPathPlanner(dodgePreset, dodgeChain).PlanToResult(
+        new CartesianPlanningRequest(dodgeRobot, dodgeStart, dodgeCartGoal, new PlanningOptions { MaxJointStepRadians = 0.05 }),
         new CartesianLinOptions(StepMeters: 0.005, ContinueOnIkFailure: false));
     if (!freeLin.Success) Fail($"Free LIN for RRT-fallback setup: {string.Join("; ", freeLin.Errors)}");
     CollisionScene? dodgeScene = null;
-    foreach (var pt in freeLin.Trajectory!.Points)
+    // Start at mid-path to keep the obstacle clear of the endpoint neighbourhoods.
+    var freePoints = freeLin.Trajectory!.Points;
+    foreach (var pt in freePoints.OrderBy(pt => Math.Abs(pt.TimeSeconds - freePoints[^1].TimeSeconds / 2)))
     {
-        var linkOrigins = dodgeFk.ComputeLinkOrigins(pt.JointState.Positions, urPreset.BaseFrame.Frame);
+        var linkOrigins = dodgeFk.ComputeLinkOrigins(pt.JointState.Positions, dodgePreset.BaseFrame.Frame);
         foreach (var origin in linkOrigins)
         {
             var trial = new CollisionScene(new[] { CollisionObject.Sphere("linBlock", origin, 0.12) });
@@ -304,23 +310,23 @@ Ok("RRT Connect avoids obstacle with RobotMeshCollisionChecker");
         if (dodgeScene is not null) break;
     }
     if (dodgeScene is null) Fail("Could not place a LIN-blocking sphere that clears start/goal");
-    var dodgeCtx = PlanningContext.Create(urRobot, dodgeScene);
+    var dodgeCtx = PlanningContext.Create(dodgeRobot, dodgeScene);
     var dodgeOpts = dodgeCtx.ToPlanningOptions(new PlanningOptions
     {
         MaxJointStepRadians = 0.05,
         CollisionChecker = dodgeChecker,
         CollisionScene = dodgeScene
     });
-    var blockedLin = new CartesianLinearPathPlanner(urPreset, urChain).PlanToResult(
-        new CartesianPlanningRequest(urRobot, dodgeStart, dodgeCartGoal, dodgeOpts, dodgeScene),
+    var blockedLin = new CartesianLinearPathPlanner(dodgePreset, dodgeChain).PlanToResult(
+        new CartesianPlanningRequest(dodgeRobot, dodgeStart, dodgeCartGoal, dodgeOpts, dodgeScene),
         new CartesianLinOptions(StepMeters: 0.005, ContinueOnIkFailure: false));
     if (blockedLin.Success)
         Fail("Expected TCP-LIN to fail against mid-path sphere before RRT fallback");
     if (!blockedLin.Errors.Any(e => e.Contains("Collision", StringComparison.OrdinalIgnoreCase)))
         Fail($"Expected LIN collision error before RRT fallback; got: {string.Join("; ", blockedLin.Errors)}");
     var fallback = LinCollisionRrtFallback.Plan(
-        urRobot,
-        urChain,
+        dodgeRobot,
+        dodgeChain,
         dodgeStart,
         dodgeCartGoal,
         dodgeCtx,
@@ -371,11 +377,11 @@ File.WriteAllText(srdfPath, """
 <robot name="ur10e">
   <group name="arm5">
     <chain base_link="base_link" tip_link="tool0" />
-    <joint name="shoulder_pan_joint" />
-    <joint name="shoulder_lift_joint" />
-    <joint name="elbow_joint" />
-    <joint name="wrist_1_joint" />
-    <joint name="wrist_2_joint" />
+    <joint name="shoulder_pan" />
+    <joint name="shoulder_lift" />
+    <joint name="elbow" />
+    <joint name="wrist_1" />
+    <joint name="wrist_2" />
   </group>
 </robot>
 """);

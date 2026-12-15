@@ -3,7 +3,7 @@ using Motus.GH.Loaders;
 
 namespace Motus.GH.Urdf;
 
-internal static class UrdfPathResolver
+internal static partial class UrdfPathResolver
 {
     private static readonly ConcurrentDictionary<string, string> ResolvedCache =
         new(StringComparer.OrdinalIgnoreCase);
@@ -62,33 +62,7 @@ internal static class UrdfPathResolver
     /// Resolve relative to the active .gh/.ghx directory, then walk parents (repo root when
     /// the definition lives under <c>examples/</c>).
     /// </summary>
-    private static string? TryResolveBesideGrasshopperDocument(string normalized)
-    {
-        try
-        {
-            var filePath = Grasshopper.Instances.ActiveCanvas?.Document?.FilePath;
-            if (string.IsNullOrWhiteSpace(filePath))
-                return null;
-
-            var docDir = Path.GetDirectoryName(filePath);
-            if (string.IsNullOrWhiteSpace(docDir))
-                return null;
-
-            for (var i = 0; i < 8 && docDir is not null; i++)
-            {
-                var candidate = Path.GetFullPath(Path.Combine(docDir, normalized));
-                if (File.Exists(candidate))
-                    return candidate;
-                docDir = Directory.GetParent(docDir)?.FullName;
-            }
-        }
-        catch
-        {
-            // Grasshopper not ready / headless.
-        }
-
-        return null;
-    }
+    private static partial string? TryResolveBesideGrasshopperDocument(string normalized);
 
     /// <summary>
     /// If <paramref name="path"/> is an absolute path from another machine that still contains

@@ -1,0 +1,92 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net8.0 only: Motus.NET ships net8.0 packages, so there is no net48 build (Rhino 9 on Windows and Mac both load net8.0). -->
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- AssemblyRhino.cs (linked from GH1) is #if MOTUS_CONSTRUCTION; the shared props define it only for Motus.GH and QaSmoke. -->
+    <DefineConstants>$(DefineConstants);MOTUS_CONSTRUCTION</DefineConstants>
+    <LangVersion>latest</LangVersion>
+    <TargetExt>.rhp</TargetExt>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AssemblyName>Motus.Grasshopper2</AssemblyName>
+    <!-- Not Motus.Grasshopper2: a namespace with that name hides the Grasshopper2 namespace inside it. -->
+    <RootNamespace>Motus.Gh2</RootNamespace>
+    <!-- GH1 and GH2 plug-ins can load in the same Rhino session; keep the outputs apart. -->
+    <OutputPath>..\..\bin\gh2\$(Configuration)\</OutputPath>
+    <NoWarn>$(NoWarn);NU1701;CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>3.0.0-alpha.1</Version>
+    <FileVersion>3.0.0.0</FileVersion>
+    <Title>Motus</Title>
+    <Authors>Motus</Authors>
+    <Description>Motion planning for robotics in Grasshopper 2 (visualization only, no robot control).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grasshopper2" Version="9.0.26300.9401" ExcludeAssets="runtime" />
+    <!-- Rhino provides RhinoCommon; naming it also stops older RhinoCommon copies coming in transitively. -->
+    <PackageReference Include="RhinoCommon" Version="9.0.26300.9401" ExcludeAssets="runtime" />
+    <PackageReference Include="Motus.Core" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.Geometry" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.Presets" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.OMPL.NET" Version="$(MotusNetVersion)" />
+    <PackageReference Include="Motus.Construction" Version="$(MotusNetVersion)" />
+    <!-- MotusIcon tints the GH1 PNGs with System.Drawing; Rhino provides System.Drawing.Common at run time. -->
+    <PackageReference Include="System.Drawing.Common" Version="8.0.29" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- Grasshopper-free helpers are compiled from the GH1 project as links, so GH1 stays untouched and there is one copy of the logic. -->
+  <ItemGroup>
+    <Compile Include="..\Motus.GH\CollisionMeshBuilder.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Resources\MotusIcon.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Rhino\*.cs" Link="Shared\Rhino\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\OutdoorTerrainMesh.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\RobotContext.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\ExperimentalUrdfLoad.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Loaders\BundledToolLoader.cs" Link="Shared\Loaders\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Loaders\MeshFileLoader.cs" Link="Shared\Loaders\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Preview\MechanismPreviewGeometry.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Preview\PreviewColorResolver.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Preview\RobotPreviewGeometry.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <!-- Grasshopper-free half only; RobotViewportPreview.Gh1.cs draws with the GH1 preview args. -->
+    <Compile Include="..\Motus.GH\Preview\RobotViewportPreview.cs" Link="Shared\Preview\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\HomePoseLookup.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\PlanDofComposer.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\RobotPreviewVisuals.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfMaterialParser.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <!-- Grasshopper-free half; Support\UrdfPathResolver.Gh2.cs supplies the document lookup. -->
+    <Compile Include="..\Motus.GH\Urdf\UrdfPathResolver.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfPaths.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfRobotLoad.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfVisualPreviewLoader.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Urdf\UrdfWriteTimeCache.cs" Link="Shared\Urdf\%(Filename)%(Extension)" />
+    <!-- Batch 3: Grasshopper-free helpers; TrajectoryMerge, TerrainHeightRhino and RrtPlanSettings get their GH2 halves in Support\*.Gh2.cs. -->
+    <Compile Include="..\Motus.GH\ToolCapContract.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\PickPlaceTouchContract.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\FamilyHandoffWarnings.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\TrajectoryHandoffPolicy.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\PlanOutputCompleteness.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\TrajectoryMerge.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Components\WalkingHexShared.cs" Link="Shared\Components\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\LeggedGaitRhino.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\TerrainHeightRhino.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\LeggedContactPreview.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\Planning\RrtPlanSettings.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\GhExtract.cs" Link="Shared\GhExtract.cs" />
+    <Compile Include="..\Motus.GH\Planning\PlanExecutor.cs" Link="Shared\Planning\PlanExecutor.cs" />
+    <Compile Include="..\Motus.GH\Planning\LinCollisionRrtFallback.cs" Link="Shared\Planning\LinCollisionRrtFallback.cs" />
+    <Compile Include="..\Motus.GH\Planning\BasePathSampler.cs" Link="Shared\Planning\BasePathSampler.cs" />
+    <Compile Include="..\Motus.GH\Planning\PlanPhaseTimings.cs" Link="Shared\Planning\PlanPhaseTimings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Interim icons: the GH1 duotone PNGs (same resource names as GH1, so MotusIcon finds them). -->
+    <EmbeddedResource Include="..\Motus.GH\Resources\icons\*.png" LogicalName="Motus.GH.Resources.icons.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
