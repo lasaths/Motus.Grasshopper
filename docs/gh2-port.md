@@ -93,6 +93,19 @@ Batch: 1, 2 and 3 = done (every row with an IoId); 4 = async planning; 5 = Previ
 - Batch 3 split `TerrainHeightRhino` the same way: `CollectFromGoos` moved to `TerrainHeightRhino.Gh1.cs`; GH2 adds `CollectFromObjects` in `Support/TerrainHeightRhino.Gh2.cs`. `Motus.GH.gha` again matches the build before (3901 entries, both TFMs).
 - **Still mixed**: `RobotModelGoo` (splitting it is not approved), the goo types in `Data/MotusGoo.cs`, `UrdfGeometryFromGoo`, `GhExtract`, `CollisionViewportPreview`. GH2 has its own copies for now: robot, tool, trajectory and legged carriers, geometry-to-URDF, `RrtPlanSettings.TryRead` (GH2 overload), and the private helpers of the ported components (Serial Chain capsules, Stewart anchors, Tool bindings, Joint Table limits, Walk terrain probe, Waypoints decimation, Export retimer parse).
 
+## UI decisions
+
+Lassie set these rules on 4 Dec 2026. They apply to every GH2 component.
+
+- Use the native GH2 widgets, settings, menus and icons. Do not build custom UI.
+- Plan, Program and Assembly Plan have no custom Plan or Cancel button. GH2 solves in the background and has its own cancel. Body Path and Run are plain inputs.
+- Move has no face dropdown. Type and Tool Mode are text inputs. Check `AddEnum` for a native enum input later.
+- Preview has no Play or Stop button, no HUD and no colour menus. A native GH2 number slider (0 to 1) drives the Position input.
+- Do not port the Scrub Slider subclass. The keyframe ticks and the snap are lost. This is only cosmetic. Say so in the component help.
+- Typed parameters stay raw values on generic parameters. Add a custom `Parameter<T>` only if you must.
+- Group a component by its GH1 exposure slot. GH1 secondary maps to GH2 slot 1, not to `Rank.Obscure`.
+- Do not dispose the stream of an icon PNG. Eto can read the stream later.
+
 ## Next step that needs a decision
 
 The GH2 robot carrier is a copy of the GH-free part of GH1 `RobotModelGoo` (a test checks the members match). Splitting `RobotModelGoo` the same way (GH-free partial + `*.Gh1.cs` with the `GH_Goo` base and `GH_IO`) would remove the copy; it is outside the files approved for batch 2.
