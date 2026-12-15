@@ -5,6 +5,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- AssemblyRhino.cs (linked from GH1) is #if MOTUS_CONSTRUCTION; the shared props define it only for Motus.GH and QaSmoke. -->
+    <DefineConstants>$(DefineConstants);MOTUS_CONSTRUCTION</DefineConstants>
     <LangVersion>latest</LangVersion>
     <TargetExt>.rhp</TargetExt>
     <EnableDynamicLoading>true</EnableDynamicLoading>
@@ -73,6 +75,11 @@
     <Compile Include="..\Motus.GH\Planning\TerrainHeightRhino.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
     <Compile Include="..\Motus.GH\Planning\LeggedContactPreview.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
     <Compile Include="..\Motus.GH\Planning\RrtPlanSettings.cs" Link="Shared\Planning\%(Filename)%(Extension)" />
+    <Compile Include="..\Motus.GH\GhExtract.cs" Link="Shared\GhExtract.cs" />
+    <Compile Include="..\Motus.GH\Planning\PlanExecutor.cs" Link="Shared\Planning\PlanExecutor.cs" />
+    <Compile Include="..\Motus.GH\Planning\LinCollisionRrtFallback.cs" Link="Shared\Planning\LinCollisionRrtFallback.cs" />
+    <Compile Include="..\Motus.GH\Planning\BasePathSampler.cs" Link="Shared\Planning\BasePathSampler.cs" />
+    <Compile Include="..\Motus.GH\Planning\PlanPhaseTimings.cs" Link="Shared\Planning\PlanPhaseTimings.cs" />
   </ItemGroup>
 
   <ItemGroup>

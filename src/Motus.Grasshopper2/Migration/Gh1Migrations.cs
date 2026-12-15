@@ -50,6 +50,16 @@ public sealed class Gh1Migrations : IMigrationTable
         ("11d59b15-ffe2-488e-83b8-52eddf772025", "802e16ef-0779-4884-bb1a-9ffe8c960699", 5, 1), // Sampling Settings
         ("133ba1e0-5b0e-46f7-92e8-31aaa7e60a55", "bf9bf13d-030e-474b-b14d-5a26977ccc17", 2, 3), // Waypoints
         ("0a443b6f-605b-48e3-843c-cd0a709f8379", "6d125dd0-7861-49b8-b46e-fc05709dd2d3", 4, 4), // Export
+        ("8bb0bae3-527f-4e80-a8a4-c8a88b7276de", "6b7d3064-30c2-4897-b67c-e7da34860249", 5, 4), // Plan (default GH1 layout with Collision shown; GH2 adds Body Path; the GH1 menu modes are not carried over)
+        ("7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31", "9cbc41cd-3903-46a5-9ee1-5b65a0b171d5", 4, 1), // Move (GH1 PTP layout; GH2 adds Step, Via, Samples, Duration, Tool Mode)
+        ("8d5f0b3e-2c4e-4f9b-0a7d-3e9c6b8f0d42", "beccd265-9efa-4d25-8fe3-413dfd7f5126", 8, 3), // Program
+        ("8585f8a2-f9c2-46a2-8216-959233e54b3d", "a53efc99-ffe9-40f8-86fb-cac5ae68aab6", 4, 2), // Assembly Structure
+        ("d627c341-a801-4299-9c9e-dfe45d11a642", "0456d50b-0d5e-46bb-b202-6d15c478afc7", 6, 1), // Assembly Site
+        ("dacb82c2-aaaa-4703-a074-ce482518c24f", "a1320c12-ed63-4f55-a51a-b553a5e567a4", 11, 4), // Assembly Plan
+        ("edc2b97a-2acb-461b-95af-0530cd3c983d", "60f83ab2-b4b7-4952-b4cb-3d6fba0506db", 2, 5), // Assembly Preview
+        ("d4a8f1c2-3e5b-4a7d-9c1e-8f2b6d4e0a91", "0c46e70b-2c4a-4a08-af64-82be7c9cd26a", 4, 6), // Preview (GH2 adds Start Meshes and Obstacles outputs)
+        // Intentionally GH1-only, no rule (Lassie, 15 Dec 2026): Motus Scrub Slider (e1f2a3b4-c5d6-4789-a012-3456789abc01)
+        // and the 14 Motus typed params (Param_MotusRobot ... Param_MotusRobotDescription). GH2 uses its native slider and generic params.
     ];
 
     public IEnumerable<IMigrateBase> CreateMigrators() =>
