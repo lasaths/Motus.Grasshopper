@@ -939,8 +939,10 @@ if (!PlanResultFreshness.CanPublish(fpB, fpA, isPlanning: false)
     || PlanResultFreshness.CanPublish(null, fpA, isPlanning: false)
     || PlanResultFreshness.CanPublish(null, null, isPlanning: false))
     Fail("Only completed plans for the current inputs may be published");
-var startA = new Plane(new Point3d(0, 0, 1), Vector3d.XAxis, Vector3d.YAxis);
-var startB = new Plane(new Point3d(0, 0, 2), Vector3d.XAxis, Vector3d.YAxis);
+var startA = Plane.WorldXY;
+startA.OriginZ = 1;
+var startB = Plane.WorldXY;
+startB.OriginZ = 2;
 if (PlanResultFreshness.CanPublish(
         PlanInputFingerprint.WithAerialStartPlane(fpA, startA),
         PlanInputFingerprint.WithAerialStartPlane(fpA, startB), isPlanning: false))
