@@ -22,6 +22,7 @@
     <Compile Include="..\..\src\Motus.GH\ExperimentalUrdfLoad.cs" Link="ExperimentalUrdfLoad.cs" />
     <Compile Include="..\..\src\Motus.GH\ProgramPlanFingerprint.cs" Link="ProgramPlanFingerprint.cs" />
     <Compile Include="..\..\src\Motus.GH\Urdf\PlanDofComposer.cs" Link="Urdf\PlanDofComposer.cs" />
+    <Compile Include="..\..\src\Motus.GH\Planning\PlanOutputCompleteness.cs" Link="Planning\PlanOutputCompleteness.cs" />
     <!-- Compile-only: NuGet RhinoCommon is a ref assembly. RhinoBootstrap loads the install DLL at runtime. -->
     <PackageReference Include="RhinoCommon" Version="$(RhinoCommonPackageVersion)" ExcludeAssets="runtime" />
   </ItemGroup>
