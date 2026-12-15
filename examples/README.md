@@ -20,7 +20,9 @@ Examples target the **current Motus.Grasshopper** build (Motus.NET **2.4.0** NuG
 
 macOS: `INSTALL=1 ./build.sh`. Confirm a **Motus** tab appears before opening an example.
 
-Each file uses **Scribble** titles + note scribbles, coloured **Groups** with size-25 stage headers (**Robot → Env + Traj → Plan → Play**), and list inputs through **Merge**. **Motus Plan** / **Motus Program** examples ship with **Auto Plan** on. Use **Motus Scrub** or Preview **Play** after a trajectory appears.
+**Start with [00 First Plan](00_first_plan.ghx).** It has four Motus components and three wires: bundled **UR10e** and **Joint State** → **Plan** → **Preview**. Click **Plan**, then **Play**. It uses the default home pose and does not check obstacles. No project paths, collision scene, scrubber or export are needed.
+
+When you want more, open **02** to add a collision scene, **03** to use an imported robot and tool, or **04** to write an explicit program. **01** shows how to chain multiple goals and add Waypoints or Export. Most larger examples ship with **Auto Plan** on; 00 is manual so the first two actions are clear.
 
 Layout QA without Rhino: regenerate writes `.cassis-audit/layout/*.svg` and fails on authored Bounds overlaps.
 Component behavior: [docs/grasshopper-components.md](../docs/grasshopper-components.md).
@@ -29,6 +31,7 @@ Component behavior: [docs/grasshopper-components.md](../docs/grasshopper-compone
 
 | File | What it demonstrates |
 |------|----------------------|
+| `00_first_plan.ghx` | Start here: one joint target → Plan → Preview. |
 | `01_quick_plan.ghx` | Sequential goals (joint + TCP Pose LIN + plane) → Preview, Export, Waypoints |
 | `02_collision_srdf.ghx` | ColSphere + ColBox → ColScene (SRDF) + Attach + RRT → Plan |
 | `03_urdf_tool_frames.ghx` | Motus Robot URDF + Base + Robotiq Tool (Load Mesh) + Start + Preview ShowStart |
@@ -56,7 +59,7 @@ Component behavior: [docs/grasshopper-components.md](../docs/grasshopper-compone
 | Motus Move / Program | | | | ✓ | | |
 | Motus Plan — Goal / Start | ✓ | | ✓ | ✓ | | ✓ |
 | Motus Plan — Collision / Group / Attach | | ✓ | | | | ✓ |
-| Motus RRT Settings | | ✓ | | | | ✓ |
+| Motus RRT Settings | | ✓ | | | | |
 | Motus Collision \* / ColScene | | ✓ | | | | ✓ |
 | Motus Tool / Load Mesh | | | ✓ | | | |
 | Motus Tool State | | | | ✓ | | |

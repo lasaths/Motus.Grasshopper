@@ -2382,6 +2382,30 @@ function ur10eRobot(x, y) {
   return motusComponent('ur10e', x, y, {}, { hidden: true });
 }
 
+/** 00 — first plan: four components, three wires, no external model paths. */
+function graph00() {
+  const { note } = exampleHeader(
+    'First plan',
+    'Click Plan, then Play on Preview. This example has no obstacle scene.',
+  );
+  const robot = ur10eRobot(120, 195);
+  const goal = motusComponent('joints', 120, 315, {}, { jointValues: GOAL_JOINTS });
+  const plan = motusComponent('plan', 365, 215, {
+    Robot: [outRef(robot.node, 'Robot')],
+    Goal: [outRef(goal.node, 'State')],
+  }, { autoPlan: false });
+  const preview = motusComponent('preview', 590, 215, {
+    Trajectory: [outRef(plan.node, 'Trajectory')],
+  });
+  const objs = [note, robot, goal, plan, preview];
+  objs._meta = {
+    fileName: '00_first_plan.ghx',
+    description: 'First plan: robot and joint target into Plan, then Preview. Click Plan, then Play. No obstacle scene.',
+    view: { x: 410, y: 210, zoom: 0.9 },
+  };
+  return buildGraph(objs);
+}
+
 /** 01 — quick plan: sequential joint + TCP Pose LIN + Export / Waypoints / Preview (was 01+02+12). */
 function graph01() {
   // Pipeline: Robot → Env+Traj → Plan → Play (flat wires: Merge Y ≈ Plan Goal).
@@ -3313,7 +3337,7 @@ function graph12() {
   return buildGraph(objs);
 }
 
-const graphs = [graph01, graph02, graph03, graph04, graph05, graph06, graph07, graph08, graph09, graph11, graph12];
+const graphs = [graph00, graph01, graph02, graph03, graph04, graph05, graph06, graph07, graph08, graph09, graph11, graph12];
 // graph10 (10_pick_place.ghx) is Cassis-authored — not in default regen list.
 const legacy = [
   '01_basic_planning.ghx',
@@ -3342,7 +3366,7 @@ for (const name of legacy) {
 const onlyArg = process.argv.find((a) => a.startsWith('--only='));
 const onlyGraph = onlyArg?.slice('--only='.length);
 const onlyBuilders = {
-  1: graph01, 2: graph02, 3: graph03, 4: graph04, 5: graph05,
+  0: graph00, 1: graph01, 2: graph02, 3: graph03, 4: graph04, 5: graph05,
   6: graph06, 7: graph07, 8: graph08, 9: graph09, 10: graph10, 11: graph11, 12: graph12,
 };
 
