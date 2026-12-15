@@ -31,11 +31,16 @@
     <PackageReference Include="Grasshopper2" Version="9.0.26300.9401" ExcludeAssets="runtime" />
     <!-- Rhino provides RhinoCommon; naming it also stops older RhinoCommon copies coming in transitively. -->
     <PackageReference Include="RhinoCommon" Version="9.0.26300.9401" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseMotusNetProjectReference)' != 'true'">
     <PackageReference Include="Motus.Core" Version="$(MotusNetVersion)" />
     <PackageReference Include="Motus.Geometry" Version="$(MotusNetVersion)" />
     <PackageReference Include="Motus.Presets" Version="$(MotusNetVersion)" />
     <PackageReference Include="Motus.OMPL.NET" Version="$(MotusNetVersion)" />
     <PackageReference Include="Motus.Construction" Version="$(MotusNetVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- MotusIcon tints the GH1 PNGs with System.Drawing; Rhino provides System.Drawing.Common at run time. -->
     <PackageReference Include="System.Drawing.Common" Version="8.0.29" ExcludeAssets="runtime" />
   </ItemGroup>

@@ -14,17 +14,20 @@ internal static partial class TrajectoryMerge
     public static bool TryResolve(IDataAccess access, int index, bool warn, out TrajectoryGoo goo, Use use = Use.Preview)
     {
         goo = null!;
-        var items = TwigItems.Read<TrajectoryGoo>(access, index, out _).ToList();
-        var valid = items
-            .Where(item => item.Value is not null && item.Value.Points.Count > 0)
-            .ToList();
+        if (!access.GetITwig(index, out var twig) || twig is null) return false;
+        var valid = new List<TrajectoryGoo>();
+        for (var i = 0; i < twig.LeafCount; i++)
+        {
+            if (!twig.NullAt(i) && twig.ItemAt(i) is TrajectoryGoo { Value.Points.Count: > 0 } item)
+                valid.Add(item);
+            else if (use == Use.Handoff)
+                return Reject(access, $"Trajectory[{i}] must be a non-empty trajectory.");
+        }
         if (valid.Count == 0)
             return false;
 
         if (use == Use.Handoff)
         {
-            if (valid.Count != items.Count)
-                return Reject(access, "Handoff blocked: the input includes an empty trajectory.");
             if (valid.Any(g => g.SequenceAgents is { Count: > 0 }))
                 return Reject(access, PreviewOnly);
             if (valid.Any(g => !SameAgent(g, valid[0])))

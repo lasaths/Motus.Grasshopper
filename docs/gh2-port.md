@@ -1,6 +1,18 @@
-# Grasshopper 2 port (branch `gh2`)
+# Grasshopper 2 port
 
-Status: **alpha, batch 3 of 5.** Compiles against `Grasshopper2` 9.0.26300.9401. The batch 2 build loaded in Rhino 9.1 (Lassie, 3 Dec 2026: 26 components registered, a 16-component canvas solved with 0 errors); the batch 3 components are not loaded in Rhino yet.
+**Alpha, batch 4.** The headless examples below describe the earlier build at 7cfa9b1. Recheck migrations in Rhino 9 before distributing a new build.
+
+The [two-plugin check](../scripts/verify-gh2/README.md) ran in Rhino 9.1.26315 on Windows. Plan produced a 33-point route. Enabling validation on the next solve cleared all three export payloads because joint acceleration exceeded its limit. The check also rejected a malformed goal list and blocked an unreviewed Joint State. Saved-definition migration still needs interactive checks.
+
+| Component | GH2 behavior | Migration check |
+|---|---|---|
+| Joint State | Degrees is an explicit input | Match GH1 units before enabling GH1 Reviewed |
+| Plan and Move | Native inputs replace dynamic pins | Inspect all wires and modes before enabling GH1 Reviewed |
+| Plan | Invalid or incomplete routes have no handoff | Test a failed middle goal and a settings change during planning |
+| Export | A failed validation suppresses payloads | Solve a valid route followed by an invalid one |
+| Preview | Native Position slider and generic parameters | GH1 Scrub Slider and typed parameters remain GH1-only |
+
+Use one aerial goal per solve. For a sequence, pass the terminal body pose to the next start. The native slider replaces playback controls. Bambino studio HUD instructions apply to a separate preview.
 
 ## Layout
 

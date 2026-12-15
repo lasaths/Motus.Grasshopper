@@ -65,11 +65,16 @@ public sealed class ExportComponent : MotusComponent
             Diagnostics = trajGoo.DiagnosticsSnapshot,
             Provenance = trajGoo.ProvenanceSnapshot
         });
+        var accepted = TrajectoryHandoffPolicy.TryAcceptExport(validate, result.Validation, out var summary);
+        access.SetItem(2, summary);
+        if (!accepted)
+        {
+            access.AddError("Export blocked", summary);
+            return;
+        }
         access.SetItem(0, result.Json);
         access.SetItem(1, result.Csv);
         access.SetItem(3, trajGoo.WithTrajectory(result.Trajectory));
-        if (validate && result.Validation is not null)
-            access.SetItem(2, result.Validation.IsValid ? "Valid." : string.Join("; ", result.Validation.Errors));
     }
 
     // Copy of the private GH1 MotusExportComponent.TryParseRetimer.

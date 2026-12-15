@@ -49,21 +49,24 @@ internal static partial class TrajectoryMerge
             return true;
         }
 
-        var list = new List<TrajectoryGoo>();
+        var list = new List<Grasshopper.Kernel.Types.IGH_Goo>();
         if (!da.GetDataList(index, list) || list.Count == 0)
             return false;
 
-        var valid = list
-            .Where(item => item?.Value is not null && item.Value.Points.Count > 0)
-            .ToList();
+        var valid = new List<TrajectoryGoo>();
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (list[i] is TrajectoryGoo { Value.Points.Count: > 0 } item)
+                valid.Add(item);
+            else if (use == Use.Handoff)
+                return Reject(owner, $"Handoff blocked: Trajectory[{i}] must be a non-empty trajectory.");
+        }
 
         if (valid.Count == 0)
             return false;
 
         if (use == Use.Handoff)
         {
-            if (valid.Count != list.Count)
-                return Reject(owner, "Handoff blocked: the input includes an empty trajectory.");
             if (valid.Any(g => g.SequenceAgents is { Count: > 0 }))
                 return Reject(owner, PreviewOnly);
         }

@@ -63,5 +63,17 @@ public sealed class Gh1Migrations : IMigrationTable
     ];
 
     public IEnumerable<IMigrateBase> CreateMigrators() =>
-        Rules.Select(r => (IMigrateBase)Gh1MigrationRule.Identity(r.Gh1, r.Gh2, r.Inputs, r.Outputs));
+        Rules.Select(r =>
+        {
+            var rule = Gh1MigrationRule.Identity(r.Gh1, r.Gh2, r.Inputs, r.Outputs);
+            // Identity maps pin positions only. Require review before a migrated component
+            // can emit data when the GH1 menu state or pin layout cannot be inferred.
+            return (IMigrateBase)(r.Gh1 switch
+            {
+                "380f17c2-5d5f-4f77-a251-8309f25ef61e" => rule.WithValue(3, [false]), // Joint State
+                "8bb0bae3-527f-4e80-a8a4-c8a88b7276de" => rule.WithValue(9, [false]), // Plan
+                "7c4e9a2f-1b3d-4e8a-9f6c-2d8b5a7e9c31" => rule.WithValue(9, [false]), // Move
+                _ => rule
+            });
+        });
 }

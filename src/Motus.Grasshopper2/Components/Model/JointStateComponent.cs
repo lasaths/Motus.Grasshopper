@@ -23,6 +23,7 @@ public sealed class JointStateComponent : MotusComponent
         inputs.AddNumber("Joints", "J", "Joint coordinates in robot order. Degrees converts angular axes only when Robot is supplied; linear axes stay meters.", Access.Twig, Requirement.MayBeMissing);
         inputs.AddGeneric("Robot", "Rb", "Optional robot for joint count, limits and per-axis units; without Robot all values are angles.", Access.Item, Requirement.MayBeMissing);
         inputs.AddBoolean("Degrees", "Deg", "Joints are in degrees (GH1: the J parameter's Degrees option).").Set(false);
+        inputs.AddBoolean("GH1 Reviewed", "Rev", "Confirm GH1 settings and wires after migration.").Set(true);
     }
 
     protected override void AddOutputs(OutputAdder outputs) =>
@@ -30,6 +31,12 @@ public sealed class JointStateComponent : MotusComponent
 
     protected override void Process(IDataAccess access)
     {
+        if (!access.GetItem(3, out bool reviewed) || !reviewed)
+        {
+            access.AddError("Unsupported GH1 migration", "Set Degrees to match the GH1 joint units. Then set GH1 Reviewed to True.");
+            return;
+        }
+
         var vals = TwigItems.Read<double>(access, 0, out _);
         if (vals.Count == 0) return;
 

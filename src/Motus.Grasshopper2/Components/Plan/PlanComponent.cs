@@ -38,6 +38,7 @@ public sealed class PlanComponent : MotusComponent
         inputs.AddGeneric("Attach", "A", "Optional attached bodies list.", Access.Twig, Requirement.MayBeMissing);
         inputs.AddGeneric("RRT Settings", "Rrt", "Optional RRT tuning from Motus Sampling Settings (joint goals + collision only).", requirement: Requirement.MayBeMissing);
         inputs.AddBoolean("Body Path", "BP", "Body-path gait mode for legged robots (GH1 menu item).").Set(false);
+        inputs.AddBoolean("GH1 Reviewed", "Rev", "Confirm GH1 settings and wires after migration.").Set(true);
     }
 
     protected override void AddOutputs(OutputAdder outputs)
@@ -50,6 +51,12 @@ public sealed class PlanComponent : MotusComponent
 
     protected override void Process(IDataAccess access)
     {
+        if (!access.GetItem(9, out bool reviewed) || !reviewed)
+        {
+            access.AddError("Unsupported GH1 migration", "Check Collision, Group, Attach, RRT Settings and Body Path against the GH1 layout. Then set GH1 Reviewed to True.");
+            return;
+        }
+
         var token = access.Solution.Token;
         access.GetItem(8, out bool bodyPathMode);
         if (!TryCollect(access, bodyPathMode, out var robotGoo, out var request, out var usedDefaultStart, out var error))
@@ -196,7 +203,9 @@ public sealed class PlanComponent : MotusComponent
         if (collisionParse.Warning is not null)
             access.AddWarning("Collision input", collisionParse.Warning);
 
-        var planningContext = GhExtract.BuildPlanningContext(context.EffectiveModel, access, 5, 6, collisionParse.Scene);
+        PlanningContext planningContext;
+        try { planningContext = GhExtract.BuildPlanningContext(context.EffectiveModel, access, 5, 6, collisionParse.Scene); }
+        catch (ArgumentException ex) { error = ex.Message; return false; }
         var rrtSettings = GhExtract.ResolveRrtSettings(access, 7);
         request = new PlanRequest(context, goals, start, planningContext, linStep, collisionParse.Wired, rrtSettings,
             bodyPathMode, aerialStartPlane);
@@ -207,6 +216,8 @@ public sealed class PlanComponent : MotusComponent
     private static List<TrajectoryGoo> BuildTrajectoryGoos(PlanExecutionResult result, PlanRequest request, RobotModelGoo robotGoo)
     {
         var goos = new List<TrajectoryGoo>();
+        if (!PlanOutputCompleteness.IsComplete(result.Results))
+            return goos;
         if (result.ChainedTrajectory is { } chained)
         {
             goos.Add(TrajectoryFrom(chained, result, request, robotGoo, result.Results.SelectMany(r => r.Messages).ToList()));

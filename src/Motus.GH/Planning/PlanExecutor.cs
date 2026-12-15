@@ -51,6 +51,17 @@ internal static class PlanExecutor
         var results = new List<PlanningResult>(request.Goals.Count);
         var segmentTrajectories = new List<Trajectory>();
         var session = request.Context.EffectiveModel;
+        var aerialBody = Units.IsAerial(session.Preset) || session.Preset.AxisCount == 0;
+        if (!PlanOutputCompleteness.SupportsGoalCount(aerialBody, request.Goals.Count))
+        {
+            return new PlanExecutionResult
+            {
+                Results = [PlanningResult.Failed([new PlanningMessage(
+                    PlanningMessageCodes.InvalidOptions,
+                    "Aerial planning supports one goal per Plan. Use the previous terminal body pose as the next Start.",
+                    PlanningMessageSeverity.Error)])]
+            };
+        }
         var currentStart = request.Start;
         Trajectory? chained = null;
         var goalCount = Math.Max(1, request.Goals.Count);
@@ -127,7 +138,6 @@ internal static class PlanExecutor
             else
             {
                 var useSampling = needsCollision || request.Context.MobilityGoal is not null;
-                var aerialBody = Units.IsAerial(session.Preset) || session.Preset.AxisCount == 0;
                 var method = aerialBody && goal.plane is not null
                     ? "Aerial SE3"
                     : goal.plane is not null ? "TCP LIN" : useSampling ? "RRT" : "Joint motion";

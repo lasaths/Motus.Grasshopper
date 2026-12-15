@@ -58,7 +58,7 @@ internal static partial class GhExtract
             }
         }
 
-        return goals.Count > 0;
+        return errors.Count == 0 && goals.Count > 0;
     }
 
     public static JointState StartOrHome(IDataAccess access, int index, RobotModel robot, out bool usedDefaultHome)
@@ -263,10 +263,14 @@ internal static partial class GhExtract
         if (groupIndex >= 0 && access.GetItem(groupIndex, out object? group) && group is PlanningGroup pg)
             planningContext = planningContext.ForGroup(pg);
 
-        if (attachIndex >= 0)
+        if (attachIndex >= 0 && access.GetITwig(attachIndex, out var twig) && twig is not null)
         {
-            foreach (var body in TwigItems.Read<AttachedBody>(access, attachIndex, out _))
+            for (var i = 0; i < twig.LeafCount; i++)
+            {
+                if (twig.NullAt(i) || twig.ItemAt(i) is not AttachedBody body)
+                    throw new ArgumentException($"Attach[{i}] must be a non-null attached body.");
                 planningContext = planningContext.Attach(body);
+            }
         }
 
         return planningContext;
@@ -291,10 +295,10 @@ internal static partial class GhExtract
             if (!twig.NullAt(i) && twig.ItemAt(i) is MotionSegment segment)
                 segments.Add(segment);
             else
-                errors.Add($"Segment[{i}] is null.");
+                errors.Add($"Segment[{i}] must be a non-null motion segment.");
         }
 
-        return segments.Count > 0;
+        return errors.Count == 0 && segments.Count > 0;
     }
 
     public static RrtPlanSettings ResolveRrtSettings(IDataAccess access, int index)

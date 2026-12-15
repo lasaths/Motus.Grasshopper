@@ -95,7 +95,7 @@ internal static partial class GhExtract
             errors.Add($"Goal[{i}] is not supported. Provide a Plane or a Joint State.");
         }
 
-        return goals.Count > 0;
+        return errors.Count == 0 && goals.Count > 0;
     }
 
     public static JointState StartOrHome(IGH_DataAccess da, int index, RobotModel robot) =>
@@ -350,13 +350,14 @@ internal static partial class GhExtract
 
         if (attachIndex >= 0)
         {
-            var attachedBodies = new List<AttachedBodyGoo>();
+            var attachedBodies = new List<IGH_Goo>();
             if (da.GetDataList(attachIndex, attachedBodies))
             {
-                foreach (var body in attachedBodies)
+                for (var i = 0; i < attachedBodies.Count; i++)
                 {
-                    if (body.Value is not null)
-                        planningContext = planningContext.Attach(body.Value);
+                    if (attachedBodies[i] is not AttachedBodyGoo { Value: { } body })
+                        throw new System.ArgumentException($"Attach[{i}] must be a non-null attached body.");
+                    planningContext = planningContext.Attach(body);
                 }
             }
         }
@@ -372,7 +373,7 @@ internal static partial class GhExtract
     {
         segments = new List<MotionSegment>();
         errors = new List<string>();
-        var raw = new List<MotionSegmentGoo>();
+        var raw = new List<IGH_Goo>();
         if (!da.GetDataList(index, raw) || raw.Count == 0)
         {
             errors.Add("Segments list is empty.");
@@ -381,17 +382,17 @@ internal static partial class GhExtract
 
         for (var i = 0; i < raw.Count; i++)
         {
-            var goo = raw[i];
+            var goo = raw[i] as MotionSegmentGoo;
             if (goo?.Value is null)
             {
-                errors.Add($"Segment[{i}] is null.");
+                errors.Add($"Segment[{i}] must be a non-null motion segment.");
                 continue;
             }
 
             segments.Add(goo.Value);
         }
 
-        return segments.Count > 0;
+        return errors.Count == 0 && segments.Count > 0;
     }
 
     public static RrtPlanSettings ResolveRrtSettings(IGH_DataAccess da, int index, GH_Component? owner = null)

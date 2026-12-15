@@ -11,6 +11,11 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+    <PackageReference Include="Motus.Core" Version="$(MotusNetVersion)" Condition="'$(UseMotusNetProjectReference)' != 'true'" />
+    <ProjectReference Include="$(MotusNetSiblingRoot)src\Motus.Core\Motus.Core.csproj" Condition="'$(UseMotusNetProjectReference)' == 'true'" />
+    <Compile Include="..\..\src\Motus.GH\Planning\PlanOutputCompleteness.cs" Link="Linked\%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\Motus.GH\TrajectoryHandoffPolicy.cs" Link="Linked\%(Filename)%(Extension)" />
+    <Compile Include="..\..\scripts\qa-smoke\HandoffPolicySmoke.cs" Link="Linked\%(Filename)%(Extension)" />
     <Using Include="Xunit" />
     <Compile Include="..\..\src\Motus.Grasshopper2\Support\CollisionNames.cs" Link="Linked\%(Filename)%(Extension)" />
   </ItemGroup>

@@ -33,6 +33,7 @@ public sealed class MoveComponent : MotusComponent
         inputs.AddInteger("Samples", "N", "CIRC only: arc samples (>= 4).").Set(16);
         inputs.AddNumber("Duration", "D", "SET/WAIT timing hint (s); SET ramp time when > 0.").Set(0.0);
         inputs.AddEnum("Tool Mode", "Tm", "Arm moves: Hold, Ramp, or Instant (GH1 face dropdown; GH2 native enum presets).", ToolStateMode.Hold);
+        inputs.AddBoolean("GH1 Reviewed", "Rev", "Confirm GH1 settings and wires after migration.").Set(true);
     }
 
     protected override void AddOutputs(OutputAdder outputs) =>
@@ -40,6 +41,12 @@ public sealed class MoveComponent : MotusComponent
 
     protected override void Process(IDataAccess access)
     {
+        if (!access.GetItem(9, out bool reviewed) || !reviewed)
+        {
+            access.AddError("Unsupported GH1 migration", "Check the move type, Step, Via, Samples, Duration and Tool Mode against the GH1 layout. Then set GH1 Reviewed to True.");
+            return;
+        }
+
         access.GetItem(0, out string? typeText);
         if (!TryParseSegmentType(typeText ?? "", out var segmentType))
         {

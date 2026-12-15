@@ -87,18 +87,20 @@ internal sealed partial class PlanInputSnapshot
             return false;
         }
 
-        var planningContext = GhExtract.BuildPlanningContext(
-            context.EffectiveModel,
-            da,
-            collisionIdx,
-            groupIdx,
-            attachIdx,
-            collisionParse.Scene);
+        PlanningContext planningContext;
+        try
+        {
+            planningContext = GhExtract.BuildPlanningContext(context.EffectiveModel, da, collisionIdx,
+                groupIdx, attachIdx, collisionParse.Scene);
+        }
+        catch (System.ArgumentException ex)
+        {
+            error = ex.Message;
+            return false;
+        }
 
         var rrtSettings = GhExtract.ResolveRrtSettings(da, rrtIdx, owner);
-        var needsSampling = GhExtract.GoalsNeedSamplingPlanner(goals, planningContext)
-            || (context.MobilityGoal is not null && goals.Any(g => g.joints is not null));
-        var fingerprintRrt = needsSampling ? rrtSettings : RrtPlanSettings.Defaults;
+        // Aerial plane goals and a blocked LIN path can consume sampling settings too.
         var fingerprint = PlanInputFingerprint.Compute(
             context.Model,
             robotGoo.BaseFrameOverride,
@@ -107,11 +109,11 @@ internal sealed partial class PlanInputSnapshot
             start,
             planningContext,
             linStep,
-            fingerprintRrt.PlannerId,
-            fingerprintRrt.MaxIterations,
-            fingerprintRrt.MaxPlanTimeSeconds,
-            fingerprintRrt.GoalBias,
-            fingerprintRrt.StepRadians,
+            rrtSettings.PlannerId,
+            rrtSettings.MaxIterations,
+            rrtSettings.MaxPlanTimeSeconds,
+            rrtSettings.GoalBias,
+            rrtSettings.StepRadians,
             robotGoo.Tree?.Fingerprint,
             robotGoo.MobilityGoal);
 
