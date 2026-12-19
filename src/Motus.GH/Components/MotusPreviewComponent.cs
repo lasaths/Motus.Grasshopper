@@ -929,20 +929,9 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
             _cachedReleasedSpansFp = spansFp;
         }
         // Pick the most recent event per workpiece, independent of span order and scrub direction.
-        var latest = new Dictionary<string, (int Span, int Body, double Start)>(StringComparer.OrdinalIgnoreCase);
         var spans = _trajGoo?.AttachSpans ?? Array.Empty<AttachPreviewSpan>();
-        for (int i = 0; i < spans.Count; i++)
-        {
-            var span = spans[i];
-            if (timeSeconds < span.StartSeconds - 1e-9) continue;
-            for (int j = 0; j < span.Bodies.Count; j++)
-            {
-                var body = span.Bodies[j];
-                var id = body.SourceSceneObjectName ?? body.Name;
-                if (!latest.TryGetValue(id, out var previous) || span.StartSeconds >= previous.Start)
-                    latest[id] = (i, j, span.StartSeconds);
-            }
-        }
+        var latest = AttachmentPlayback.At(spans, timeSeconds, s => s.StartSeconds,
+            s => s.EndSeconds, s => s.ReleaseWorldPose.HasValue, s => s.Bodies);
 
         var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var attachedCount = 0;
@@ -973,11 +962,11 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
             attachParentBase = soloBase ?? TrajectorySampler.AtTimeBaseFrame(_trajectory, timeSeconds)?.Frame;
         }
 
-        foreach (var (spanIndex, bodyIndex, _) in latest.Values)
+        foreach (var (spanIndex, bodyIndex, releasedNow) in latest)
         {
             var span = spans[spanIndex];
             var body = span.Bodies[bodyIndex];
-            if (span.ReleaseWorldPose is { } release && timeSeconds >= span.EndSeconds - 1e-9)
+            if (releasedNow && span.ReleaseWorldPose is { } release)
             {
                 var key = (spanIndex, bodyIndex);
                 if (!_releasedMeshesCache.TryGetValue(key, out var released))
