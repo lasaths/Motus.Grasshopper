@@ -928,26 +928,23 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
             InvalidateReleasedMeshCache();
             _cachedReleasedSpansFp = spansFp;
         }
-        var previewTraj = _trajectory is null || _previewPoints.Count == 0
-            ? null
-            : PreviewTrajectory();
-
-        AttachPreviewSpan? activeSpan = null;
-        if (_trajGoo?.AttachSpans is { Count: > 0 } spans)
+        // Pick the most recent event per workpiece, independent of span order and scrub direction.
+        var latest = new Dictionary<string, (int Span, int Body, double Start)>(StringComparer.OrdinalIgnoreCase);
+        var spans = _trajGoo?.AttachSpans ?? Array.Empty<AttachPreviewSpan>();
+        for (int i = 0; i < spans.Count; i++)
         {
-            foreach (var span in spans)
+            var span = spans[i];
+            if (timeSeconds < span.StartSeconds - 1e-9) continue;
+            for (int j = 0; j < span.Bodies.Count; j++)
             {
-                if (timeSeconds >= span.StartSeconds - 1e-9 &&
-                    (span.ReleaseWorldPose is null || timeSeconds < span.EndSeconds - 1e-9))
-                {
-                    activeSpan = span;
-                    break;
-                }
+                var body = span.Bodies[j];
+                var id = body.SourceSceneObjectName ?? body.Name;
+                if (!latest.TryGetValue(id, out var previous) || span.StartSeconds >= previous.Start)
+                    latest[id] = (i, j, span.StartSeconds);
             }
         }
 
-        var hidden = new HashSet<string>(StringComparer.Ordinal);
-        var activeBodyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var attachedCount = 0;
         // One Play: pose aerial carry with the free-flyer's BaseFrameOverride, not the arm TCP.
         Frame? attachParentBase = null;
@@ -957,107 +954,76 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         {
             foreach (var agent in agents)
             {
-                if (timeSeconds + 1e-9 < agent.StartSeconds || timeSeconds > agent.EndSeconds + 1e-9)
+                if (timeSeconds + 1e-9 < agent.StartSeconds || (timeSeconds >= agent.EndSeconds - 1e-9 && agent != agents[^1]))
                     continue;
                 var traj = agent.Goo.Value;
                 if (traj is null) break;
                 var local = Math.Clamp(timeSeconds - agent.StartSeconds, 0, agent.EndSeconds - agent.StartSeconds);
                 attachCtx = agent.Goo.Context();
                 attachState = TrajectorySampler.AtTime(traj, local, out _);
-                if (TrajectorySampler.AtTimeBaseFrame(traj, local) is { } bf)
+                if (agent.Goo.BasePath is { Count: > 0 } path)
+                    attachParentBase = BasePathSampler.AtTime(path, traj, local);
+                else if (TrajectorySampler.AtTimeBaseFrame(traj, local) is { } bf)
                     attachParentBase = bf.Frame;
                 break;
             }
         }
         else if (_trajectory is not null)
         {
-            // Reuse the caller's per-frame AtTimeBaseFrame sample when it did NOT come from a
-            // mobile BasePath (which would diverge from the obstacle attach frame). Guards the
-            // same condition the caller used to derive dynamicBase, keeping semantics identical.
-            if (soloBase is not null && _trajGoo?.BasePath is not { Count: > 0 })
-                attachParentBase = soloBase;
-            else if (TrajectorySampler.AtTimeBaseFrame(_trajectory, timeSeconds) is { } bfSolo)
-                attachParentBase = bfSolo.Frame;
+            attachParentBase = soloBase ?? TrajectorySampler.AtTimeBaseFrame(_trajectory, timeSeconds)?.Frame;
         }
 
-        if (activeSpan is not null)
+        foreach (var (spanIndex, bodyIndex, _) in latest.Values)
         {
-            foreach (var body in activeSpan.Bodies)
+            var span = spans[spanIndex];
+            var body = span.Bodies[bodyIndex];
+            if (span.ReleaseWorldPose is { } release && timeSeconds >= span.EndSeconds - 1e-9)
             {
-                activeBodyNames.Add(body.Name);
-                if (body.SourceSceneObjectName is { } sourceName)
-                    hidden.Add(sourceName);
-
-                if (!KinematicsPreview.TryAttachedWorldXform(
-                        body, attachState, attachCtx.EffectiveModel, attachCtx.Chain, attachCtx.Base, attachCtx.Tool,
-                        attachCtx.Tree, attachCtx.Model.JointNames, attachCtx.TreeDriverHome?.Positions, out var world,
-                        attachParentBase))
-                    continue;
-                if (!_attachedLocalCache.TryGetValue(body.Name, out var local))
+                var key = (spanIndex, bodyIndex);
+                if (!_releasedMeshesCache.TryGetValue(key, out var released))
                 {
-                    local = KinematicsPreview.CollisionObjectMesh(body.Geometry);
-                    if (local is null) continue;
-                    _attachedLocalCache[body.Name] = local;
+                    released = KinematicsPreview.CollisionObjectAtWorldPose(body.Geometry, release);
+                    if (released is null) continue;
+                    _releasedMeshesCache[key] = released;
                 }
-
-                if (attachedCount == _activeAttachedMeshes.Count)
-                {
-                    _activeAttachedMeshes.Add(local.DuplicateMesh());
-                    _activeAttachedLast.Add(Transform.Unset);
-                    _activeAttachedNames.Add(body.Name);
-                }
-                else if (!string.Equals(_activeAttachedNames[attachedCount], body.Name, StringComparison.OrdinalIgnoreCase))
-                {
-                    _activeAttachedLast[attachedCount] = Transform.Unset;
-                    _activeAttachedNames[attachedCount] = body.Name;
-                }
-
-                var last = _activeAttachedLast[attachedCount];
-                KinematicsPreview.PoseMesh(_activeAttachedMeshes[attachedCount], local, world, ref last);
-                _activeAttachedLast[attachedCount] = last;
-                _obstacleMeshes.Add(_activeAttachedMeshes[attachedCount]);
-                attachedCount++;
+                hidden.Add(body.SourceSceneObjectName ?? body.Name);
+                _obstacleMeshes.Add(released);
+                continue;
             }
+
+            var meshKey = $"{spanIndex}/{bodyIndex}/{body.Name}";
+            if (!KinematicsPreview.TryAttachedWorldXform(
+                    body, attachState, attachCtx.EffectiveModel, attachCtx.Chain, attachCtx.Base, attachCtx.Tool,
+                    attachCtx.Tree, attachCtx.Model.JointNames, attachCtx.TreeDriverHome?.Positions, out var world,
+                    attachParentBase))
+                continue;
+            if (!_attachedLocalCache.TryGetValue(meshKey, out var local))
+            {
+                local = KinematicsPreview.CollisionObjectMesh(body.Geometry);
+                if (local is null) continue;
+                _attachedLocalCache[meshKey] = local;
+            }
+
+            if (attachedCount == _activeAttachedMeshes.Count)
+            {
+                _activeAttachedMeshes.Add(local.DuplicateMesh());
+                _activeAttachedLast.Add(Transform.Unset);
+                _activeAttachedNames.Add(meshKey);
+            }
+            else if (!string.Equals(_activeAttachedNames[attachedCount], meshKey, StringComparison.OrdinalIgnoreCase))
+            {
+                _activeAttachedLast[attachedCount] = Transform.Unset;
+                _activeAttachedNames[attachedCount] = meshKey;
+            }
+
+            var last = _activeAttachedLast[attachedCount];
+            KinematicsPreview.PoseMesh(_activeAttachedMeshes[attachedCount], local, world, ref last);
+            _activeAttachedLast[attachedCount] = last;
+            hidden.Add(body.SourceSceneObjectName ?? body.Name);
+            _obstacleMeshes.Add(_activeAttachedMeshes[attachedCount]);
+            attachedCount++;
         }
         TrimAttachedWorkingMeshes(attachedCount);
-
-        // Always draw already-detached workpieces at ReleaseWorldPose — including while the
-        // next brick is attached (else branch alone made placed bricks vanish mid-cycle).
-        if (previewTraj is not null && _trajGoo?.AttachSpans is { Count: > 0 } endedSpans)
-        {
-            for (var i = 0; i < endedSpans.Count; i++)
-            {
-                var span = endedSpans[i];
-                if (span.ReleaseWorldPose is null || timeSeconds < span.EndSeconds - 1e-9) continue;
-                for (var bodyIndex = 0; bodyIndex < span.Bodies.Count; bodyIndex++)
-                {
-                    var body = span.Bodies[bodyIndex];
-                    var cacheKey = (i, bodyIndex);
-                    if (activeBodyNames.Contains(body.Name)) continue;
-                    if (body.SourceSceneObjectName is { } sourceName)
-                        hidden.Add(sourceName);
-
-                    if (!_releasedMeshesCache.TryGetValue(cacheKey, out var mesh))
-                    {
-                        if (span.ReleaseWorldPose is { } release)
-                            mesh = KinematicsPreview.CollisionObjectAtWorldPose(body.Geometry, release);
-                        else
-                        {
-                            var releaseState = TrajectorySampler.AtTime(previewTraj, span.EndSeconds, out _);
-                            mesh = KinematicsPreview.AttachedBodyMesh(
-                                body, releaseState, ctx.EffectiveModel, ctx.Chain, ctx.Base, ctx.Tool,
-                                ctx.Tree, ctx.Model.JointNames, ctx.TreeDriverHome?.Positions);
-                        }
-
-                        if (mesh is not null)
-                            _releasedMeshesCache[cacheKey] = mesh;
-                    }
-
-                    if (mesh is not null)
-                        _obstacleMeshes.Add(mesh);
-                }
-            }
-        }
 
         EnsureSceneMeshesCache();
         if (_collisionScene is not null)
@@ -1429,6 +1395,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         Frame? dynamicBase = null;
         if (_trajGoo?.BasePath is { Count: > 0 } bp)
             dynamicBase = BasePathSampler.AtTime(bp, PreviewTrajectory(), elapsed);
+        else dynamicBase = TrajectorySampler.AtTimeBaseFrame(_trajectory, elapsed)?.Frame;
         if (_meshCache is not null)
         {
             if (_currentMeshes.Count == 0)
@@ -1438,7 +1405,7 @@ public sealed class MotusPreviewComponent : MotusComponentBase, IGH_VariablePara
         }
         RefreshContactCircles(_previewCtx, state, dynamicBase);
         UpdatePreviewTcp(_previewCtx, state, dynamicBase);
-        RefreshObstacleMeshes(_previewCtx, state, elapsed);
+        RefreshObstacleMeshes(_previewCtx, state, elapsed, dynamicBase);
         RedrawPlayFrame();
         return true;
     }
