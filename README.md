@@ -30,7 +30,7 @@ To wire the source example yourself, connect **Motus UR10e Robotiq** to **Motus 
 
 ## What the Motus tab does
 
-<img src="src/Motus.GH/Resources/brand/motus-tab.png" width="16" height="16" alt="" /> Builds from this source use the 05B mark for the **Motus** tab when the Grasshopper 1 ribbon is set to show category icons. Each component keeps its own pictogram and category color.
+<img src="src/Motus.GH/Resources/brand/motus-tab.png" width="16" height="16" alt="" /> Builds from this source use the 05B mark on a transparent background for the **Motus** tab when the Grasshopper 1 ribbon is set to show category icons. Each component keeps its own pictogram and category color.
 
 See the [component reference](docs/grasshopper-components.md) for inputs, outputs, and planner behavior.
 

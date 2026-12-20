@@ -42,8 +42,19 @@ def main():
         SOURCE.read_bytes().replace(b'fill="#2F36DD"', b'fill="#F3F5ED"')
     )
 
-    # Fill the square icon slots enough to preserve the narrow connections at small sizes.
-    icon(16, 14).save(HOST / "motus-tab.png", optimize=True)
+    # The GH1 ribbon needs the filled mark only, not a package tile.
+    ribbon_width = 14
+    ribbon_height = round(ribbon_width * mask.height / mask.width)
+    ribbon_alpha = Image.new("L", (16, 16))
+    ribbon_alpha.paste(
+        mask.resize((ribbon_width, ribbon_height), Image.Resampling.LANCZOS),
+        ((16 - ribbon_width) // 2, (16 - ribbon_height + 1) // 2),
+    )
+    ribbon = Image.new("RGBA", ribbon_alpha.size, "#6972EE")
+    ribbon.putalpha(ribbon_alpha)
+    ribbon.save(HOST / "motus-tab.png", optimize=True)
+
+    # Fill the remaining application icon slots with their existing cobalt tiles.
     icon(24, 22).save(HOST / "motus-assembly.png", optimize=True)
     icon(64, 46).save(ROOT / "packaging/yak/icon.png", optimize=True)
     sizes = [16, 24, 32, 48, 64, 128, 256]
