@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Reflection;
 
 namespace Motus.GH.Resources;
@@ -72,18 +71,34 @@ internal static class MotusIcon
         _ => MotusPalette.Model,
     };
 
-    /// <summary>24×24 duotone brand icon for <see cref="GH_AssemblyInfo"/>.</summary>
-    public static Bitmap GetAssembly() => Get("robot", SubcategoryColor("Model"));
+    /// <summary>24×24 Motus mark for the assembly and plug-in identity.</summary>
+    public static Bitmap GetAssembly() => GetBrand("motus-assembly", 24);
 
-    /// <summary>16×16 duotone brand icon for the Motus component ribbon tab.</summary>
-    public static Bitmap GetCategoryTab()
-    {
-        const string key = "tab:robot:model";
-        if (Cache.TryGetValue(key, out var cached)) return cached;
-        var tab = Resize(GetAssembly(), 16);
-        Cache[key] = tab;
-        return tab;
-    }
+    /// <summary>Native 16×16 Motus mark for the GH1 category ribbon.</summary>
+    public static Bitmap GetCategoryTab() => GetBrand("motus-tab", 16);
+
+    private static Bitmap GetBrand(string asset, int size) =>
+        Cache.GetOrAdd($"brand:{asset}", _ =>
+        {
+            var resourceName = $"Motus.GH.Resources.brand.{asset}.png";
+            try
+            {
+                using var stream = typeof(MotusIcon).Assembly.GetManifestResourceStream(resourceName);
+                if (stream is not null)
+                {
+                    using var raw = new Bitmap(stream);
+                    return new Bitmap(raw);
+                }
+
+                Debug.WriteLine($"[MotusIcon] Missing embedded brand resource '{resourceName}'.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[MotusIcon] Failed to load '{resourceName}': {ex.Message}");
+            }
+
+            return new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        });
 
     public static Bitmap Get(string iconName, Color? tint = null)
     {
@@ -118,16 +133,6 @@ internal static class MotusIcon
         if (Cache.TryGetValue(cacheKey, out var cached)) return cached;
         var bmp = new Bitmap(24, 24, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         Cache[cacheKey] = bmp;
-        return bmp;
-    }
-
-    private static Bitmap Resize(Bitmap source, int size)
-    {
-        var bmp = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        using var g = Graphics.FromImage(bmp);
-        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        g.DrawImage(source, 0, 0, size, size);
         return bmp;
     }
 

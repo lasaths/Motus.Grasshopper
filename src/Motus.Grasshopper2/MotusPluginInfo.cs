@@ -11,5 +11,5 @@ public sealed class MotusPluginInfo : Grasshopper2.Framework.Plugin
 {
     public override string Name => "Motus";
 
-    public override IIcon Icon => MotusIcons.Get("robot", "Model")!;
+    public override IIcon Icon => MotusIcons.GetBrand()!;
 }

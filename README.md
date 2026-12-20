@@ -1,42 +1,38 @@
 # Motus.Grasshopper
 
-Rhino 8 / Grasshopper plugin for [Motus.NET](https://github.com/lasaths/Motus.NET): **thin UI** for robot motion planning, FK preview, and trajectory export.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="resources/brand/motus-05b-reverse.svg">
+  <img src="resources/brand/motus-05b.svg" width="112" alt="Motus">
+</picture>
 
-| This repo | Motus.NET |
-|-----------|-----------|
-| Grasshopper components, icons, examples | Kinematics, planners, collision, retiming, method DOIs |
-| Wires Rhino geometry ↔ Motus types | Host-agnostic .NET libraries ([NuGet](https://www.nuget.org/profiles/lasaths) pin **2.5.0**) |
+Plan robot motion, preview it in Rhino, and export trajectories from Grasshopper. Motus.Grasshopper connects Rhino geometry and Grasshopper definitions to the planners and kinematics in [Motus.NET](https://github.com/lasaths/Motus.NET).
 
-**Version 2.5.0** · **Planning and preview only** — no live robot control, no RTDE. MIT ([LICENSE](LICENSE)).
+**Planning and preview only.** Motus does not connect to or command a robot. MIT licensed ([LICENSE](LICENSE)).
 
-## Contents
+[Install](#install) · [First plan](#first-plan) · [Components](docs/grasshopper-components.md) · [Examples](#examples) · [Build from source](#install-from-source)
 
-- [First plan](#first-plan)
-- [What the Motus tab does](#what-the-motus-tab-does)
-- [Experimental surface](#experimental-surface)
-- [Algorithms and references](#algorithms-and-references)
-- [Requirements](#requirements)
-- [Install from source](#install-from-source)
-- [Common workflows](#common-workflows)
-- [Examples](#examples)
-- [External plugins and safety](#external-plugins-and-safety)
-- [Further docs](#further-docs)
+## Install
+
+| Channel | Requirements | Start here |
+|---------|--------------|------------|
+| **Package Manager (recommended)** | Rhino 8.19+ with Grasshopper, Windows or macOS | In Rhino, run `_PackageManager`, search **motus**, and install **2.4.0**. Restart Rhino, then open Grasshopper. Use the [examples from the v2.4.0 tag](https://github.com/lasaths/Motus.Grasshopper/tree/v2.4.0/examples). |
+| **Current source (2.5.0)** | Rhino 8.19+, plus the .NET 8 SDK to build | [Build and install from source](#install-from-source). Use the examples in this checkout. |
+| **Grasshopper 2 alpha** | Rhino 9; see the port notes for the SDK and migration limits | [Build and load the GH2 port](docs/gh2-port.md#layout). This is separate from the Rhino 8 Yak package. |
+
+The Package Manager release is separate from this source checkout. The first public Yak release was 2.0.0.
 
 ## First plan
 
-1. <img src="src/Motus.GH/Resources/icons/robot-duotone.png" width="20" alt="" /> **UR10e Robotiq** (or <img src="src/Motus.GH/Resources/icons/file-duotone.png" width="20" alt="" /> **Robot**)
-2. <img src="src/Motus.GH/Resources/icons/flow-arrow-duotone.png" width="20" alt="" /> **Plan** — wire `Goal`, click **Plan**
-3. <img src="src/Motus.GH/Resources/icons/eye-duotone.png" width="20" alt="" /> **Preview** — **Play**; optional <img src="src/Motus.GH/Resources/icons/path-duotone.png" width="20" alt="" /> Waypoints / <img src="src/Motus.GH/Resources/icons/export-duotone.png" width="20" alt="" /> Export
+- **Package Manager install:** Download the [v2.4.0 source archive](https://github.com/lasaths/Motus.Grasshopper/archive/refs/tags/v2.4.0.zip), extract it, and open `examples/01_quick_plan.ghx` from that folder. Wait for the trajectory, then click **Play** on **Motus Preview**. This example uses **Auto Plan**.
+- **Source install:** Open [`00_first_plan.ghx`](examples/00_first_plan.ghx). Click **Plan** on **Motus Plan**, then **Play** on **Motus Preview**. This example starts at the bundled robot's home pose and does not check obstacles.
 
-```
-Model ──► Plan [Plan] ──► Preview [Play]
-              │                │
-         ColScene (opt)   Waypoints / Export
-```
+To wire the source example yourself, connect **Motus UR10e Robotiq** to **Motus Plan** and **Motus Joint State** to its **Goal** input. Wire the resulting trajectory to **Motus Preview**. If Grasshopper shows unrecognized objects, confirm that you installed the plug-in, restarted Rhino, and opened an example from the matching version.
 
 ## What the Motus tab does
 
-Pin-level detail: [docs/grasshopper-components.md](docs/grasshopper-components.md). Icons match Grasshopper Phosphor assets (tinted in-app by palette: Model emerald, Plan periwinkle, Collision peach, Preview lavender, Export lime).
+<img src="src/Motus.GH/Resources/brand/motus-tab.png" width="16" height="16" alt="" /> Builds from this source use the 05B mark on a transparent background for the **Motus** tab when the Grasshopper 1 ribbon is set to show category icons. Each component keeps its own pictogram and category color.
+
+See the [component reference](docs/grasshopper-components.md) for inputs, outputs, and planner behavior.
 
 <details>
 <summary><strong>Model</strong> — robots, tools, joints (click to expand)</summary>
@@ -157,22 +153,15 @@ Stub/NuGet builds often list only **RrtConnect** in Motus RRT Settings — expec
 
 </details>
 
-## Requirements
-
-- Rhino 8.19+ + Grasshopper (Windows or macOS) — RhinoCommon/Grasshopper `8.19.25132.1001`
-- .NET 8 SDK
-- Motus.NET **2.5.0** pin ([`build/MotusNetPackages.props`](build/MotusNetPackages.props)) — live on nuget.org. Default `./build.ps1` restores NuGet; `./build.ps1 -UseLocal` for sibling tip (CI Prefer UseLocal jobs).
-- **Yak live** — `motus` **2.4.0** is the current Rhino Package Manager release (`yak search --all motus`; first public release 2.0.0).
-
-## Install
-
-**Package Manager:** Rhino → Tools → Package Manager → search **motus** → install **2.4.0** (current Yak release).
-
 ## Install from source
+
+For Grasshopper 1, use Rhino 8.19+ on Windows or macOS and the .NET 8 SDK. The RhinoCommon and Grasshopper API floor is `8.19.25132.1001`.
 
 Two build modes: **NuGet** (default) restores Motus.NET **2.5.0** packages from nuget.org via [`build/MotusNetPackages.props`](build/MotusNetPackages.props); **UseLocal** references a sibling `../Motus.NET` checkout (tip / CI).
 
 **Windows**
+
+Build and install with `./build.ps1 -Install` from the repository root, then restart Rhino.
 
 ```powershell
 ./build.ps1                      # Release (NuGet Motus.NET 2.5.0)
@@ -183,6 +172,8 @@ Two build modes: **NuGet** (default) restores Motus.NET **2.5.0** packages from 
 ```
 
 **macOS**
+
+Build and install with `INSTALL=1 ./build.sh` from the repository root, then restart Rhino.
 
 ```bash
 ./build.sh              # Release → src/Motus.GH/bin/Release/net8.0/
@@ -217,10 +208,11 @@ Libraries folder needs `Motus.GH.gha`, Motus.*.dll, and `resources/robots/`. Ver
 Definitions in [`examples/`](examples/README.md). Generated files: **never hand-edit `.ghx`** — edit `scripts/generate-examples.mjs`, then regenerate (`10_pick_place.ghx` is hand-authored).
 
 <details>
-<summary><strong>Example index</strong> (01–12)</summary>
+<summary><strong>Example index</strong> (00–12)</summary>
 
 | File | Demo |
 |------|------|
+| `00_first_plan.ghx` | Bundled robot → one joint goal → Plan / Preview |
 | `01_quick_plan.ghx` | Multi-goal Plan → Preview / Export / Waypoints |
 | `02_collision_srdf.ghx` | ColScene + SRDF + Attach + RRT |
 | `03_urdf_tool_frames.ghx` | URDF + Tool frames |
@@ -251,6 +243,8 @@ Exports are neutral trajectories. Prefer **Motus Waypoints** `Q` → joint MoveJ
 
 | Doc | Contents |
 |-----|----------|
+| [Grasshopper 2 port](docs/gh2-port.md) | Rhino 9 alpha build, install, and migration notes |
+| [Motus brand assets](resources/brand/README.md) | Canonical mark and derived icons |
 | [docs/regression-matrix.md](docs/regression-matrix.md) | Host-readiness checklist (NuGet + Rhino + experimental) |
 | [docs/grasshopper-components.md](docs/grasshopper-components.md) | Every component, pins, planner rules |
 | [docs/supported-surface.md](docs/supported-surface.md) | Supported / advanced / experimental / out |
