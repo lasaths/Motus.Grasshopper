@@ -9,11 +9,14 @@ Host-readiness checklist for Motus.Grasshopper against Motus.NET **2.5.0** (nuge
 CI smoke already covers GHX regenerate/validate, planner-only fence, `verify-motus-net-pin.mjs`, and QaSmoke **compile**. Also run:
 
 - [ ] `node scripts/verify/verify-motus-net-pin.mjs` — props pin = **2.5.0**; Motus.Core **2.5.0** on nuget.org; docs must not claim UseLocal-only / publish-pending.
-- [ ] `node scripts/verify/verify-yak-packaging.mjs` — csproj / `MotusGhPlugin` / manifest agree, Motus.NET pin matches the plugin; icon + dual-TFM pack path present; docs state Yak live on Package Manager (first public **2.0.0**, current **2.1.0**).
+- [ ] `node scripts/verify/verify-yak-packaging.mjs` — csproj / `MotusGhPlugin` / manifest agree, Motus.NET pin matches the plugin; icon + dual-TFM pack path present; docs state Yak live on Package Manager (first public **2.0.0**, current **2.4.0**).
 - [ ] Default NuGet restore/build (no UseLocal): `dotnet build src/Motus.GH/Motus.GH.csproj -c Release` (local / release gate; CI `build-*-nuget` jobs).
 - [ ] UseLocal still builds: `dotnet build src/Motus.GH/Motus.GH.csproj -c Release -p:UseMotusNetProjectReference=true` (CI does this).
 - [ ] Motus.NET tip: `RegressionMatrixLogicTests` (serial / Stewart / SE2 / PlanBodyPath / Example 10 / export TotgLite) + Cap `ToolCapContract.TryValidateBinding` + Pick Place `PickPlaceTouchContract.TryRequireTouch` + `FamilyHandoffWarnings` / `ExperimentalUrdfLoad` via qa-smoke.
 ## Rhino (manual — required before Rhino-touching release)
+
+- [ ] GH1 branding: load the current build, enable **Show tab icons** under **Interface → Ribbon**, and confirm the cobalt 05B mark on the Motus category in the active theme. The text-tab mode should still show **Motus**. Confirm that the component pictograms remain distinct.
+- [ ] GH2 branding: on a compatible Rhino 9 build, load the alpha RHP and check the plug-in icon separately from the chapter name. Check the Rhino Plug-in Manager icon as well.
 
 - [ ] Serial UR10e quick plan: plane LIN, joint-linear, and joint goal + collision RRT still succeed.
 - [ ] Stewart: TCP plane LIN passes collision options; collided LIN reports collision or falls back to leg-length RRT; Waypoints/Export warn that `Q` is meters, not MoveJ radians.

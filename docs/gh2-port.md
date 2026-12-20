@@ -25,6 +25,11 @@ Use one aerial goal per solve. For a sequence, pass the terminal body pose to th
 Build: `dotnet build src/Motus.Grasshopper2/Motus.Grasshopper2.csproj -c Release`; test: `dotnet test tests/Motus.Grasshopper2.Tests`.
 In Rhino 9: drag the `.rhp` in (or `_PlugInManager`), then run `GH2Plugins` to check for invalid types.
 
+## Plug-in icon and component categories
+
+GH2 uses the Motus 05B mark through [`Plugin.Icon`](https://developer.rhino3d.com/api/gh2/type/grasshopper2.framework.plugin/#icon). Motus components set their tab/category name through [`Nomen.Chapter`](https://developer.rhino3d.com/api/gh2/type/grasshopper2.ui.nomen/#chapter); the SDK's [`CompositionChapter`](https://developer.rhino3d.com/api/gh2/type/grasshopper2.ui.tabbedpanel.compositionchapter/) does not expose a tab icon slot. The separate `AddCategoryIcon` registration is specific to GH1. GH2 component pictograms still identify each component's function.
+
+
 ## How GH1 concepts map
 
 | GH1 | GH2 |
