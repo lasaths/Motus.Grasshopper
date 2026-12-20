@@ -50,7 +50,7 @@ def main():
         mask.resize((ribbon_width, ribbon_height), Image.Resampling.LANCZOS),
         ((16 - ribbon_width) // 2, (16 - ribbon_height + 1) // 2),
     )
-    ribbon = Image.new("RGBA", ribbon_alpha.size, "#6972EE")
+    ribbon = Image.new("RGBA", ribbon_alpha.size, "#3F00FF")
     ribbon.putalpha(ribbon_alpha)
     ribbon.save(HOST / "motus-tab.png", optimize=True)
 
