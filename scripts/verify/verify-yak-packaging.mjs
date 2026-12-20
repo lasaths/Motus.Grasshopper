@@ -81,7 +81,23 @@ if (!/^description:/m.test(manifest)) fail("manifest missing description");
 if (!/url:\s*https:\/\/github\.com\/lasaths\/Motus\.Grasshopper/.test(manifest)) {
   fail("manifest url must point at Motus.Grasshopper");
 }
-if (!existsSync(join(root, "packaging/yak/icon.png"))) fail("missing packaging/yak/icon.png");
+const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+for (const [rel, size] of [
+  ["packaging/yak/icon.png", 64],
+  ["src/Motus.GH/Resources/brand/motus-tab.png", 16],
+  ["src/Motus.GH/Resources/brand/motus-assembly.png", 24],
+]) {
+  const path = join(root, rel);
+  if (!existsSync(path)) fail(`missing ${rel}`);
+  const png = readFileSync(path);
+  if (
+    png.length < 24 || !png.subarray(0, 8).equals(pngSignature) ||
+    png.toString("ascii", 12, 16) !== "IHDR" ||
+    png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size
+  ) {
+    fail(`${rel} must be a ${size}×${size} PNG`);
+  }
+}
 if (!existsSync(join(root, "LICENSE"))) fail("missing LICENSE (staged into .yak)");
 
 const buildPs1 = read("build.ps1");

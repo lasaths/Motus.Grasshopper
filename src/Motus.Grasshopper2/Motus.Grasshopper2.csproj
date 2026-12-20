@@ -92,6 +92,8 @@
   <ItemGroup>
     <!-- Interim icons: the GH1 duotone PNGs (same resource names as GH1, so MotusIcon finds them). -->
     <EmbeddedResource Include="..\Motus.GH\Resources\icons\*.png" LogicalName="Motus.GH.Resources.icons.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Motus.GH\Resources\brand\motus-assembly.png" LogicalName="Motus.GH.Resources.brand.motus-assembly.png" />
+    <EmbeddedResource Include="..\Motus.GH\Resources\brand\motus-rhino.ico" LogicalName="Motus.Gh2.Resources.motus-rhino.ico" />
   </ItemGroup>
 
 </Project>

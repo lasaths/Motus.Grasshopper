@@ -1,5 +1,10 @@
 # Motus.Grasshopper
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="resources/brand/motus-05b-reverse.svg">
+  <img src="resources/brand/motus-05b.svg" width="112" alt="Motus">
+</picture>
+
 Rhino 8 / Grasshopper plugin for [Motus.NET](https://github.com/lasaths/Motus.NET): **thin UI** for robot motion planning, FK preview, and trajectory export.
 
 | This repo | Motus.NET |

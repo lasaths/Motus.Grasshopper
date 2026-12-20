@@ -54,6 +54,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\icons\*.png" />
+    <EmbeddedResource Include="Resources\brand\*.png" LogicalName="Motus.GH.Resources.brand.%(Filename)%(Extension)" />
     <None Include="..\..\resources\robots\ur10e_robotiq\**\*" Link="resources\robots\ur10e_robotiq\%(RecursiveDir)%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
