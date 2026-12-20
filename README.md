@@ -1,9 +1,8 @@
-# Motus.Grasshopper
+<p align="center">
+  <img src="resources/brand/motus-readme-badge.svg" width="112" height="112" alt="Motus logo">
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="resources/brand/motus-05b-reverse.svg">
-  <img src="resources/brand/motus-05b.svg" width="112" alt="Motus">
-</picture>
+# Motus.Grasshopper
 
 Plan robot motion, preview it in Rhino, and export trajectories from Grasshopper. Motus.Grasshopper connects Rhino geometry and Grasshopper definitions to the planners and kinematics in [Motus.NET](https://github.com/lasaths/Motus.NET).
 
