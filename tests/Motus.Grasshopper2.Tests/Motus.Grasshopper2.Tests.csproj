@@ -13,6 +13,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
     <PackageReference Include="Motus.Core" Version="$(MotusNetVersion)" Condition="'$(UseMotusNetProjectReference)' != 'true'" />
     <ProjectReference Include="$(MotusNetSiblingRoot)src\Motus.Core\Motus.Core.csproj" Condition="'$(UseMotusNetProjectReference)' == 'true'" />
+    <ProjectReference Include="$(MotusNetSiblingRoot)src\Motus.Construction\Motus.Construction.csproj" Condition="'$(UseMotusNetProjectReference)' == 'true' and '$(MotusConstruction)' == 'true'" />
+    <Compile Include="..\..\src\Motus.GH\Rhino\AssemblyBracingCore.cs" Link="Linked\%(Filename)%(Extension)" Condition="'$(UseMotusNetProjectReference)' == 'true' and '$(MotusConstruction)' == 'true'" />
     <Compile Include="..\..\src\Motus.GH\Planning\PlanOutputCompleteness.cs" Link="Linked\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Motus.GH\TrajectoryHandoffPolicy.cs" Link="Linked\%(Filename)%(Extension)" />
     <Compile Include="..\..\scripts\qa-smoke\HandoffPolicySmoke.cs" Link="Linked\%(Filename)%(Extension)" />

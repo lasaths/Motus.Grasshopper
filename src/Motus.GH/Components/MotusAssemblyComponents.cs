@@ -180,7 +180,7 @@ public sealed class MotusAssemblyPlanComponent : MotusComponentBase
         // Opt-in (appended so existing wiring keeps its indices): off = unchanged behaviour.
         p.AddBooleanParameter("Stability", "St", "Search the build order live, dropping partial frames that sag too far under self-weight and robot load", GH_ParamAccess.item, false);
         p[p.ParamCount - 1].Optional = true;
-        p.AddNumberParameter("RobotMass", "Kg", "Robot mass (kg) clamped on the frame, for the stability check", GH_ParamAccess.item, 1.0);
+        p.AddNumberParameter("RobotMass", "Kg", "Robot mass (kg) clamped on the frame, for the stability check", GH_ParamAccess.item, AssemblyBracingCore.DefaultRobotMassKg);
         p[p.ParamCount - 1].Optional = true;
         p.AddBooleanParameter("Certified", "Cs", "Prove every robot move contact-free between samples, not only at them (slower)", GH_ParamAccess.item, false);
         p[p.ParamCount - 1].Optional = true;
@@ -203,7 +203,7 @@ public sealed class MotusAssemblyPlanComponent : MotusComponentBase
         IGH_Goo? sGoo = null, siGoo = null; string urdf = ""; double margin = 0.002; bool shipped = false, run = false;
         if (!da.GetData(0, ref sGoo) || !da.GetData(1, ref siGoo) || !da.GetData(2, ref urdf)) return;
         da.GetData(3, ref margin); da.GetData(4, ref shipped); da.GetData(5, ref run);
-        bool stability = false, certified = false, layer = false; double robotMass = 1.0; string log = "";
+        bool stability = false, certified = false, layer = false; double robotMass = AssemblyBracingCore.DefaultRobotMassKg; string log = "";
         da.GetData(6, ref stability); da.GetData(7, ref robotMass); da.GetData(8, ref certified); da.GetData(9, ref layer); da.GetData(10, ref log);
         if (sGoo is not AssemblyStructureGoo { Value: { } structure }) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "S: wire Motus Assembly Structure."); return; }
         if (siGoo is not AssemblySiteGoo { Value: { } site }) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "Si: wire Motus Assembly Site."); return; }
@@ -324,6 +324,92 @@ public sealed class MotusAssemblyPreviewComponent : MotusComponentBase
         da.SetDataList(2, f.Canes.Where(c => c.Name == BambooIcdCell.Strut).Select(c => AssemblyRhino.CaneMesh(c.World, c.Length)));
         da.SetData(3, f.Label);
         da.SetData(4, f.Holding);
+    }
+
+    public override Guid ComponentGuid => Id;
+}
+/// <summary>Opt-in temporary joint support evaluation and subset optimisation for a planned assembly.</summary>
+public sealed class MotusAssemblyBracingComponent : MotusComponentBase
+{
+    public static readonly Guid Id = new("cb74724b-20f3-4e11-9cc0-9dc8fdb4a89d");
+
+    public MotusAssemblyBracingComponent()
+        : base("Motus Assembly Bracing", "ABrace",
+            "Evaluate or optimise opt-in temporary joint supports on a planned assembly motion (Motus.Construction). Surfaces both displacement screening and engineering limits.",
+            "Assembly", "temp-support") { }
+
+    protected override IReadOnlyList<string> AiKeywords { get; } =
+        ["Wire: P from Motus Assembly Plan; optional N (joint names), K (stiffness N/m), Op (optimise)", "Outputs: Pd (displacement screen), Pl (engineering limits), Ln (limit failure note)"];
+
+    protected override void RegisterInputParams(GH_InputParamManager p)
+    {
+        p.AddGenericParameter("Plan", "P", "From Motus Assembly Plan", GH_ParamAccess.item);
+        p.AddTextParameter("Nodes", "N", "Optional joint node names to brace (empty = unbraced baseline, or all permanent non-anchor joints when Optimise is true)", GH_ParamAccess.list);
+        p[p.ParamCount - 1].Optional = true;
+        p.AddNumberParameter("Stiffness", "K", "Temporary prop stiffness (N/m)", GH_ParamAccess.item, AssemblyBracingCore.DefaultStiffnessNPerM);
+        p[p.ParamCount - 1].Optional = true;
+        p.AddTextParameter("ReleaseAfter", "Rl", "Optional placement member id after which each braced node is released (1:1 with Nodes; blank = retain until final release)", GH_ParamAccess.list);
+        p[p.ParamCount - 1].Optional = true;
+        p.AddNumberParameter("RobotMass", "Kg", "Robot mass (kg) clamped on the frame", GH_ParamAccess.item, AssemblyBracingCore.DefaultRobotMassKg);
+        p[p.ParamCount - 1].Optional = true;
+        p.AddNumberParameter("MaxDeflection", "Md", "Displacement screen limit (m)", GH_ParamAccess.item, AssemblyBracingCore.DefaultMaxDeflectionM);
+        p[p.ParamCount - 1].Optional = true;
+        p.AddBooleanParameter("Optimise", "Op", "Enumerate temporary-support subsets across permanent non-anchor joints at Stiffness", GH_ParamAccess.item, false);
+        p[p.ParamCount - 1].Optional = true;
+    }
+
+    protected override void RegisterOutputParams(GH_OutputParamManager p)
+    {
+        p.AddTextParameter("Nodes", "N", "Active or recommended braced joint node names", GH_ParamAccess.list);
+        p.AddBooleanParameter("PassesDisplacement", "Pd", "True when the displacement screen passes", GH_ParamAccess.item);
+        p.AddBooleanParameter("PassesLimits", "Pl", "True when all other engineering limits (stress, shear, buckling, drift) pass", GH_ParamAccess.item);
+        p.AddNumberParameter("WorstDeflection", "W", "Peak nodal translation across the motion (m)", GH_ParamAccess.item);
+        p.AddTextParameter("LimitsNote", "Ln", "Engineering-limit failure note (empty when PassesLimits is true)", GH_ParamAccess.item);
+        p.AddTextParameter("Summary", "Sm", "Human-readable bracing evaluation summary", GH_ParamAccess.item);
+        p.AddTextParameter("Reactions", "R", "Signed temporary-prop reaction summaries per braced joint", GH_ParamAccess.list);
+        p.AddGenericParameter("Supports", "Ts", "TemporaryJointSupport entries (Motus.Construction)", GH_ParamAccess.list);
+    }
+
+    protected override void SolveInstance(IGH_DataAccess da)
+    {
+        IGH_Goo? goo = null;
+        if (!da.GetData(0, ref goo)) return;
+        if (goo is not AssemblyRunGoo { Value: { } run }) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "P: wire Motus Assembly Plan."); return; }
+
+        var nodes = new List<string>();
+        var releases = new List<string>();
+        double stiffness = AssemblyBracingCore.DefaultStiffnessNPerM;
+        double robotMass = AssemblyBracingCore.DefaultRobotMassKg;
+        double maxDeflection = AssemblyBracingCore.DefaultMaxDeflectionM;
+        bool optimise = false;
+        da.GetDataList(1, nodes);
+        da.GetData(2, ref stiffness);
+        da.GetDataList(3, releases);
+        da.GetData(4, ref robotMass);
+        da.GetData(5, ref maxDeflection);
+        da.GetData(6, ref optimise);
+
+        AssemblyBracingResult result;
+        try
+        {
+            result = AssemblyRhino.EvaluateBracing(run, nodes, stiffness, releases, robotMass, maxDeflection, optimise);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or InvalidDataException)
+        {
+            AddRuntimeMessage(GH_RuntimeMessageLevel.Error, ex.Message);
+            return;
+        }
+
+        foreach (var w in result.Warnings) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, w);
+        var eval = result.Evaluation;
+        da.SetDataList(0, eval.SupportedNodes);
+        da.SetData(1, eval.PassesDisplacementScreen);
+        da.SetData(2, eval.PassesEngineeringLimits);
+        da.SetData(3, eval.WorstTranslationM);
+        da.SetData(4, eval.OtherLimitFailureNote ?? "");
+        da.SetData(5, result.Summary);
+        da.SetDataList(6, result.ReactionLines);
+        da.SetDataList(7, result.Supports);
     }
 
     public override Guid ComponentGuid => Id;
