@@ -16,6 +16,13 @@
 - GH1-only members of `RrtPlanSettings`, `UrdfPathResolver`, `PlanInputSnapshot`, `TrajectoryMerge` and `RobotViewportPreview` moved to `*.Gh1.cs` partial files so the GH2 plug-in can link the rest. No GH1 behaviour change.
 
 - `src/Motus.Grasshopper2`: Grasshopper 2 plug-in beside the unchanged GH1 one (net8.0, `Grasshopper2` 9.0.26300.9401, version 3.0.0-alpha.1). Ports Collision Sphere / Plane / Box / Mesh / Scene, Planning Group, Attach Body and Terrain Patch, with GH1 to GH2 migration rules, interim GH1 PNG icons and `tests/Motus.Grasshopper2.Tests`. Plan and inventory: [docs/gh2-port.md](docs/gh2-port.md). Not yet loaded in Rhino 9.
+## 2.7.0 - Motus.NET 2.7.0
+
+- Updates the Motus.NET package pin and the GH1 plugin version to 2.7.0 (GH2 alpha stays at `3.0.0-alpha.1`).
+- Adds the opt-in **Assembly Bracing** component (GH1 and GH2, with GH1-to-GH2 migration) for temporary-support screening and optimisation, surfacing both `PassesDisplacementScreen` and `PassesEngineeringLimits` / `OtherLimitFailureNote`, and bumps the `Assembly Plan` `RobotMass` default to `15.0` kg to match Motus.NET.
+- Fixes motion preview playback for concurrent and repeated workpiece pickups, release-mesh reuse, and mobile base transforms during playback and scrubbing.
+- Applies the Motus 05B mark to Grasshopper and Yak icons and centers the ultramarine README badge.
+
 ## 2.5.0 - Motus.NET 2.5.0
 
 - Updates the Motus.NET package pin and the plugin version to 2.5.0. Motus.NET 2.5.0 adds an experimental, opt-in structural analysis in the core. This plugin has no structural components yet.
