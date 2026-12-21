@@ -39,7 +39,7 @@ public sealed class AssemblyPlanComponent : MotusComponent
         inputs.AddBoolean("Shipped", "Sh", "Use the embedded pre-computed plan when the input matches it (fast).").Set(false);
         inputs.AddBoolean("Run", "R", "Plan (in the background) when true.").Set(false);
         inputs.AddBoolean("Stability", "St", "Search the build order live, dropping partial frames that sag too far under self-weight and robot load.").Set(false);
-        inputs.AddNumber("RobotMass", "Kg", "Robot mass (kg) clamped on the frame, for the stability check.").Set(1.0);
+        inputs.AddNumber("RobotMass", "Kg", "Robot mass (kg) clamped on the frame, for the stability check.").Set(AssemblyBracingCore.DefaultRobotMassKg);
         inputs.AddBoolean("Certified", "Cs", "Prove every robot move contact-free between samples, not only at them (slower).").Set(false);
         inputs.AddBoolean("Layer", "Ly", "Search the build order live with the planning layer (lazy reach checks, failure and dead-end memory).").Set(false);
         inputs.AddText("Log", "Lg", "Optional planning-layer outcome log file (JSONL, appended; relative to the .gh).", requirement: Requirement.MayBeMissing);

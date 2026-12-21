@@ -1076,7 +1076,7 @@ public static class KinematicsPreview
     {
         world = Transform.Unset;
         // Free-flyer / aerial: AttachedBody.TcpLocalPose is base-local (ADR 0002), not TCP-local.
-        if (baseFrameOverride is not null || Units.IsAerial(model.Preset) || model.Preset.AxisCount == 0)
+        if (Units.IsAerial(model.Preset) || model.Preset.AxisCount == 0)
         {
             var parent = baseFrameOverride ?? baseFrame.Frame;
             world = ToRhinoXform(Transforms.Multiply(
@@ -1086,7 +1086,8 @@ public static class KinematicsPreview
         }
 
         if (!TryComputeTcpTransformMatrix(
-                model, state, chain, baseFrame, toolFrame, tree, armJointNames, treeDriverHome, out var tcpM))
+                model, state, chain, baseFrameOverride is { } moving ? new BaseFrame(moving) : baseFrame,
+                toolFrame, tree, armJointNames, treeDriverHome, out var tcpM))
             return false;
         world = ToRhinoXform(Transforms.Multiply(tcpM, Transforms.FromFrame(body.TcpLocalPose)));
         return true;

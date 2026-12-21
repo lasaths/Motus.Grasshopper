@@ -1,9 +1,8 @@
-# Motus.Grasshopper
+<p align="center">
+  <img src="resources/brand/motus-readme-badge.svg" width="112" height="112" alt="Motus logo">
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="resources/brand/motus-05b-reverse.svg">
-  <img src="resources/brand/motus-05b.svg" width="112" alt="Motus">
-</picture>
+# Motus.Grasshopper
 
 Plan robot motion, preview it in Rhino, and export trajectories from Grasshopper. Motus.Grasshopper connects Rhino geometry and Grasshopper definitions to the planners and kinematics in [Motus.NET](https://github.com/lasaths/Motus.NET).
 
@@ -16,7 +15,7 @@ Plan robot motion, preview it in Rhino, and export trajectories from Grasshopper
 | Channel | Requirements | Start here |
 |---------|--------------|------------|
 | **Package Manager (recommended)** | Rhino 8.19+ with Grasshopper, Windows or macOS | In Rhino, run `_PackageManager`, search **motus**, and install **2.4.0**. Restart Rhino, then open Grasshopper. Use the [examples from the v2.4.0 tag](https://github.com/lasaths/Motus.Grasshopper/tree/v2.4.0/examples). |
-| **Current source (2.5.0)** | Rhino 8.19+, plus the .NET 8 SDK to build | [Build and install from source](#install-from-source). Use the examples in this checkout. |
+| **Current source (2.7.0)** | Rhino 8.19+, plus the .NET 8 SDK to build | [Build and install from source](#install-from-source). Use the examples in this checkout. |
 | **Grasshopper 2 alpha** | Rhino 9; see the port notes for the SDK and migration limits | [Build and load the GH2 port](docs/gh2-port.md#layout). This is separate from the Rhino 8 Yak package. |
 
 The Package Manager release is separate from this source checkout. The first public Yak release was 2.0.0.
@@ -109,7 +108,7 @@ See the [component reference](docs/grasshopper-components.md) for inputs, output
 <details>
 <summary><strong>Assembly</strong> — Structure, Site, Plan, Preview (experimental; click to expand)</summary>
 
-Thin wrappers over Motus.NET [`Motus.Construction`](https://www.nuget.org/packages/Motus.Construction/2.5.0) `AssemblyPlanner.Plan`. The structure is input data; Grasshopper adds no truss-specific logic.
+Thin wrappers over Motus.NET [`Motus.Construction`](https://www.nuget.org/packages/Motus.Construction/2.7.0) `AssemblyPlanner.Plan`. The structure is input data; Grasshopper adds no truss-specific logic.
 
 | | Component | What it does |
 |:-:|-----------|--------------|
@@ -157,14 +156,14 @@ Stub/NuGet builds often list only **RrtConnect** in Motus RRT Settings — expec
 
 For Grasshopper 1, use Rhino 8.19+ on Windows or macOS and the .NET 8 SDK. The RhinoCommon and Grasshopper API floor is `8.19.25132.1001`.
 
-Two build modes: **NuGet** (default) restores Motus.NET **2.5.0** packages from nuget.org via [`build/MotusNetPackages.props`](build/MotusNetPackages.props); **UseLocal** references a sibling `../Motus.NET` checkout (tip / CI).
+Two build modes: **NuGet** (default) restores Motus.NET **2.7.0** packages from nuget.org via [`build/MotusNetPackages.props`](build/MotusNetPackages.props); **UseLocal** references a sibling `../Motus.NET` checkout (tip / CI).
 
 **Windows**
 
 Build and install with `./build.ps1 -Install` from the repository root, then restart Rhino.
 
 ```powershell
-./build.ps1                      # Release (NuGet Motus.NET 2.5.0)
+./build.ps1                      # Release (NuGet Motus.NET 2.7.0)
 ./build.ps1 -UseLocal            # sibling Motus.NET project refs (tip / CI)
 ./build.ps1 -Zip                 # dist/Motus.Grasshopper-Release.zip
 ./build.ps1 -Yak                 # pack → dist/motus-*-rh8_*-any.yak
@@ -191,7 +190,7 @@ Libraries folder needs `Motus.GH.gha`, Motus.*.dll, and `resources/robots/`. Ver
 |----------|---------|
 | `RhinoCommonPackageVersion` | RhinoCommon/Grasshopper NuGet floor |
 | `Rhino8Dir` / `Rhino8App` | Rhino 8 install hints |
-| `MotusNetVersion` | Override NuGet pin (default `2.5.0`) |
+| `MotusNetVersion` | Override NuGet pin (default `2.7.0`) |
 
 ## Common workflows
 
