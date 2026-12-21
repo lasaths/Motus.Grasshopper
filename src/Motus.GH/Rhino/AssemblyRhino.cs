@@ -226,9 +226,11 @@ public static class AssemblyRhino
     /// Opt-in planning options (all off = request unchanged): stability-checked and/or planning-layer build search
     /// (<see cref="AssemblyPlanRequest.Search"/>, searched live) and certified segments (<see cref="MotionConstraints.CertifiedSegments"/>).
     /// </summary>
-    public static AssemblyPlanRequest WithOptions(AssemblyPlanRequest r, bool stability, double robotMassKg, bool certified, bool layer, string? logPath)
+    public static AssemblyPlanRequest WithOptions(AssemblyPlanRequest r, bool stability, double robotMassKg, bool certified, bool layer, string? logPath,
+        IReadOnlyList<BambooFrameStability.TemporaryJointSupport>? temporarySupports = null, double jointBraceNPerM = 0)
     {
         if (stability && (!double.IsFinite(robotMassKg) || robotMassKg < 0)) throw new ArgumentException("Robot mass must be a finite value ≥ 0 kg.");
+        if (stability && (!double.IsFinite(jointBraceNPerM) || jointBraceNPerM < 0)) throw new ArgumentException("Joint brace stiffness must be a finite value ≥ 0 N/m.");
         if (logPath is not null && !layer) throw new ArgumentException("Log: turn on the planning layer (Ly) to write the outcome log.");
         if (certified) r = r with { Settings = (r.Settings ?? MotionConstraints.Current) with { CertifiedSegments = true } };
         if (stability || layer)
@@ -236,12 +238,28 @@ public static class AssemblyRhino
             {
                 Search = new BambooBuildSearch.Options
                 {
-                    Stability = stability ? new BambooFrameStability.Settings { RobotMassKg = robotMassKg } : null,
+                    Stability = stability ? new BambooFrameStability.Settings
+                    {
+                        RobotMassKg = robotMassKg,
+                        JointBraceNPerM = jointBraceNPerM,
+                        TemporarySupports = temporarySupports is { Count: > 0 } ? temporarySupports : null
+                    } : null,
                     Tamp = layer ? new BambooBuildSearch.TampSettings { OutcomeLogPath = logPath } : null
                 }
             };
         return r;
     }
+
+    /// <summary>Evaluate or optimise temporary joint supports for a planned assembly run.</summary>
+    public static AssemblyBracingResult EvaluateBracing(
+        AssemblyRun run,
+        IReadOnlyList<string>? nodes,
+        double stiffnessNPerM,
+        IReadOnlyList<string>? releaseAfter,
+        double robotMassKg,
+        double maxDeflectionM,
+        bool optimise) =>
+        AssemblyBracingCore.Evaluate(run.Request, run.Plan.Build, nodes, stiffnessNPerM, releaseAfter, robotMassKg, maxDeflectionM, optimise, Sync);
 
     /// <summary>Stable key of a request (replan only when it changes).</summary>
     public static string Key(AssemblyPlanRequest r)
@@ -256,7 +274,7 @@ public static class AssemblyRhino
         foreach (var o in r.Obstacles ?? Array.Empty<CollisionObject>()) sb.Append(o.Name).Append('#').Append(o.ContentHash).Append(';');
         foreach (var p in r.Ground?.Pads ?? []) sb.Append(p.Name).Append(':').Append(F(p.X)).Append(',').Append(F(p.Z)).Append(',').Append(F(p.HalfX)).Append(',').Append(F(p.HalfZ)).Append(';');
         sb.Append('|').Append(r.RobotUrdfXml!.GetHashCode(StringComparison.Ordinal)).Append('|').Append(F(r.Settings!.ClearanceMarginM)).Append('|').Append(r.UseShippedPlan)
-            .Append('|').Append(r.Settings.CertifiedSegments).Append('|').Append(r.Search?.Stability is { } st ? F(st.RobotMassKg) : "-")
+            .Append('|').Append(r.Settings.CertifiedSegments).Append('|').Append(AssemblyBracingCore.StabilityKey(r.Search?.Stability))
             .Append('|').Append(r.Search?.Tamp is { } tp ? tp.OutcomeLogPath ?? "+" : "-");
         return sb.ToString();
     }

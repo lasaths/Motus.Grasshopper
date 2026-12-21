@@ -57,6 +57,7 @@ public sealed class Gh1Migrations : IMigrationTable
         ("d627c341-a801-4299-9c9e-dfe45d11a642", "0456d50b-0d5e-46bb-b202-6d15c478afc7", 6, 1), // Assembly Site
         ("dacb82c2-aaaa-4703-a074-ce482518c24f", "a1320c12-ed63-4f55-a51a-b553a5e567a4", 11, 4), // Assembly Plan
         ("edc2b97a-2acb-461b-95af-0530cd3c983d", "60f83ab2-b4b7-4952-b4cb-3d6fba0506db", 2, 5), // Assembly Preview
+        ("cb74724b-20f3-4e11-9cc0-9dc8fdb4a89d", "16fd3718-40db-4748-a7b7-3ac1c611883c", 7, 8), // Assembly Bracing
         ("d4a8f1c2-3e5b-4a7d-9c1e-8f2b6d4e0a91", "0c46e70b-2c4a-4a08-af64-82be7c9cd26a", 4, 6), // Preview (GH2 adds Start Meshes and Obstacles outputs)
         // Intentionally GH1-only, no rule (Lassie, 15 Dec 2026): Motus Scrub Slider (e1f2a3b4-c5d6-4789-a012-3456789abc01)
         // and the 14 Motus typed params (Param_MotusRobot ... Param_MotusRobotDescription). GH2 uses its native slider and generic params.
